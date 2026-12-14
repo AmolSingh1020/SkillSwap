@@ -18,14 +18,14 @@ export default function App() {
 
   return <div className="site-shell">
     <header className="topbar">
-      <a className="brand" href="#top"><span className="brand-mark"><ArrowLeftRight size={16}/></span><span>skill<span className="brand-light">swap</span></span><sup>®</sup></a>
+      <a className="brand" href="#top"><span className="brand-mark"><ArrowLeftRight size={16}/></span><span className="brand-word">skill<span className="brand-light">swap</span><sup>®</sup><small>by 2601040002</small></span></a>
       <nav className={menuOpen ? 'nav-links open' : 'nav-links'}>
         <button onClick={() => nav('explore')}>Explore skills</button>
         <button onClick={() => nav('how')}>How it works</button>
         <button onClick={() => nav('exchange')}>Our idea</button>
         <button className="mobile-cta" onClick={notify}>Get started <ArrowUpRight size={15}/></button>
       </nav>
-      <button className="header-cta" onClick={notify}>Get started <ArrowUpRight size={15}/></button>
+      <button className="header-cta" onClick={notify}><span><strong>Get started</strong><small>No money. Just time &amp; credits.</small></span><ArrowUpRight size={16}/></button>
       <button className="menu-toggle" aria-label="Toggle navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
     </header>
 
@@ -74,7 +74,7 @@ export default function App() {
       </section>
     </main>
 
-    <footer className="footer"><div className="footer-top"><a className="brand" href="#top"><span className="brand-mark"><ArrowLeftRight size={16}/></span><span>skill<span className="brand-light">swap</span></span><sup>®</sup></a><span className="footer-thought">A little knowledge goes a long way.</span><button className="back-top" onClick={() => window.scrollTo({top:0,behavior:'smooth'})}>BACK TO TOP <ArrowUpRight size={14}/></button></div><div className="footer-bottom"><span>© 2026 SKILLSWAP. MADE TO BE SHARED.</span><span className="roll-number">BUILT BY <strong>ROLL NUMBER — TO BE ADDED</strong></span><span>PW IOI · PUNE</span></div></footer>
+    <footer className="footer"><div className="footer-top"><a className="brand" href="#top"><span className="brand-mark"><ArrowLeftRight size={16}/></span><span>skill<span className="brand-light">swap</span></span><sup>®</sup></a><span className="footer-thought">A little knowledge goes a long way.</span><button className="back-top" onClick={() => window.scrollTo({top:0,behavior:'smooth'})}>BACK TO TOP <ArrowUpRight size={14}/></button></div><div className="footer-bottom"><span>© 2026 SKILLSWAP. MADE TO BE SHARED.</span><span className="roll-number">BUILT BY <strong>2601040002</strong></span><span>PW IOI · PUNE</span></div></footer>
     <AnimatePresence>{toast && <motion.div className="toast" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} exit={{opacity:0,y:12}}>The SkillSwap experience is taking shape. <Sparkles size={14}/></motion.div>}</AnimatePresence>
   </div>
 }
