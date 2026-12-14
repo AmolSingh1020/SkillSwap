@@ -446,7 +446,7 @@ export default function App() {
     </header>
 
     <main>
-      {page === 'home' && <HomePage onNavigate={navigate} onGetStarted={() => setAuthOpen(true)}/>}
+      {page === 'home' && <HomePage onNavigate={navigate} onGetStarted={() => navigate('marketplace')} offers={offers} onBook={setBookingOffer}/>}
       {page === 'how' && <PublicPage type="how" onGetStarted={() => setAuthOpen(true)}/>}
       {page === 'about' && <PublicPage type="about" onGetStarted={() => setAuthOpen(true)}/>}
 
@@ -460,6 +460,33 @@ export default function App() {
           <label><span className="filter-label">SORT BY</span><select value={sortBy} onChange={e=>setSortBy(e.target.value)}><option value="rating">Top rated</option><option value="cost">Lowest credits</option></select></label>
         </div>
         {filteredOffers.length ? <div className="offer-grid">{filteredOffers.map(offer => <OfferCard key={offer.id} offer={offer} onBook={setBookingOffer}/>)}</div> : <div className="empty-state"><div className="empty-icon"><BookOpen size={22}/></div><h3>No skills found yet.</h3><p>Try another filter, or be the first to share what you know.</p><button className="button-primary" onClick={() => setCreateOpen(true)}>Create the first offer <ArrowUpRight size={15}/></button></div>}
+      </section>}
+
+      {page === 'mentor' && <section className="workspace-page">
+        <div className="workspace-heading">
+          <div><div className="eyebrow"><span/> SHARE WHAT YOU KNOW</div><h1>Mentor <em>desk.</em></h1><p>Create your own sessions, manage weekly availability and complete bookings once their scheduled start time arrives.</p></div>
+          <button className="button-primary" onClick={()=>setCreateOpen(true)}><Plus size={16}/> Create an offer <ArrowUpRight size={15}/></button>
+        </div>
+        <div className="mentor-desk-grid">
+          <div className="mentor-desk-panel">
+            <div className="mentor-desk-title"><div><span className="section-kicker">YOUR PUBLISHED OFFERS</span><h2>What you can <em>teach.</em></h2></div><span className="count-chip">{offers.filter(offer=>offer.mentor_id===memberId).length} offers</span></div>
+            {offers.filter(offer=>offer.mentor_id===memberId).length ? <div className="mentor-offer-list">
+              {offers.filter(offer=>offer.mentor_id===memberId).map(offer=><article className="mentor-offer-row" key={offer.id}>
+                <div><span className="offer-category">{offer.subject} · {offer.level}</span><h3>{offer.title}</h3><small>{offer.available_slots?.length||0} open slots · {offer.duration_minutes} min · {offer.credit_cost} credits</small></div>
+                <button onClick={()=>setBookingOffer(offer)} disabled={!offer.available_slots?.length}>Preview <ArrowUpRight size={14}/></button>
+              </article>)}
+            </div> : <div className="empty-inline">You haven't published an offer yet. Add a subject, session details and at least one future slot.</div>}
+          </div>
+          <div className="mentor-desk-panel">
+            <div className="mentor-desk-title"><div><span className="section-kicker">INCOMING BOOKINGS</span><h2>Time to <em>teach.</em></h2></div><span className="count-chip">{bookings.filter(booking=>booking.mentor_id===memberId).length} bookings</span></div>
+            {bookings.filter(booking=>booking.mentor_id===memberId).length ? <div className="mentor-booking-list">
+              {bookings.filter(booking=>booking.mentor_id===memberId).map(booking=><article className="mentor-booking-row" key={booking.id}>
+                <div><span className="section-kicker">{booking.status.toUpperCase()} · {formatDate(booking.starts_at)}</span><h3>{booking.skill_offers?.title}</h3><p>Learner: {booking.learner?.display_name||'Demo learner'} · {booking.credits} credits</p><small>BOOKING ID · {booking.booking_code}</small></div>
+                {booking.status==='Booked' && new Date(booking.starts_at)<=new Date() && <button className="session-action" disabled={busy} onClick={()=>completeBooking(booking.id)}>Mark completed</button>}
+              </article>)}
+            </div> : <div className="empty-inline">No one has booked your offers yet. Add open slots and share your skills from the Marketplace.</div>}
+          </div>
+        </div>
       </section>}
 
       {page === 'credits' && <section className="workspace-page">
@@ -563,11 +590,21 @@ function MentorShowcase({ onGetStarted }) {
   </section>
 }
 
-function HomePage({ onNavigate, onGetStarted }) {
+function HomePage({ onNavigate, onGetStarted, offers = [], onBook }) {
   return <>
     <section className="hero"><NeuralHero/><div className="hero-side"><div className="hero-intro"><div className="eyebrow"><span/> A COMMUNITY BUILT ON SHARING</div><h1>Knowledge grows when it's <em>shared.</em></h1><p>Trade what you know for what you want to learn. Every skill has value. Every hour opens a new possibility.</p><div className="hero-actions"><button className="button-primary" onClick={onGetStarted}>Get started <ArrowUpRight size={16}/></button><button className="button-quiet" onClick={() => onNavigate('how')}>How it works <ArrowDown size={14}/></button></div></div><div className="hero-note"><div className="note-mark"><ArrowLeftRight size={19}/></div><div><span>THE SKILLSWAP PRINCIPLE</span><strong>Give an hour. Gain a skill.</strong><small>No money. Just know-how.</small></div><span className="note-index">01 / 01</span></div></div></section>
     <section className="ticker"><div className="ticker-track">{Array.from({length:2}).map((_,i)=><div className="ticker-set" key={i}>{['DESIGN','DEVELOPMENT','LANGUAGES','CREATIVITY','STRATEGY','MUSIC','COMMUNICATION'].map((x,j)=><span key={j}>{x}<i>✳</i></span>)}</div>)}</div></section>
     <section className="intro-section"><div className="section-kicker">01 <span>—</span> THE IDEA</div><div className="intro-content"><h2>Your time is<br/>worth <em>something.</em></h2><div className="intro-text"><p>What if learning didn't start with a price tag? SkillSwap turns time into a shared currency. Teach for an hour, earn credits. Spend those credits learning something entirely new.</p><div className="principle"><span className="principle-icon"><Clock3 size={18}/></span><span>One hour given.<br/><strong>One new possibility earned.</strong></span></div></div></div></section>
+    <section className="home-market-preview">
+      <div className="home-market-head">
+        <div><div className="section-kicker">02 — THE OPEN MARKETPLACE</div><h2>Curiosity has <em>no category.</em></h2><p>Browse what students are sharing — code, design, languages, music, academics and more.</p></div>
+        <button className="button-primary" onClick={()=>onNavigate('marketplace')}>Explore all skills <ArrowUpRight size={16}/></button>
+      </div>
+      <div className="home-market-grid">
+        {offers.slice(0,3).map(offer=><OfferCard key={offer.id} offer={offer} onBook={onBook}/>)}
+      </div>
+      <div className="home-market-foot"><span>{offers.length} skill offers listed · fictional demo listings</span><button onClick={()=>onNavigate('mentor')}>Have a skill to share? Open Mentor Desk <ArrowRight size={15}/></button></div>
+    </section>
     <section className="public-feature"><div className="feature-graphic"><div className="feature-orbit orbit-a"/><div className="feature-orbit orbit-b"/><div className="feature-center"><ArrowLeftRight size={34}/></div><span className="feature-label label-a">SHARE A SKILL</span><span className="feature-label label-b">GAIN A CREDIT</span></div><div className="feature-copy"><div className="section-kicker">02 — THE EXCHANGE</div><h2>No price tags.<br/><em>Just possibilities.</em></h2><p>Teach a skill for an hour. Earn credits. Spend those credits learning from someone else. Knowledge keeps moving, and everyone grows.</p><button className="text-link" onClick={() => onNavigate('how')}>See how it works <ArrowUpRight size={15}/></button></div></section>
     <MentorShowcase onGetStarted={onGetStarted}/>
     <section className="public-bottom-cta"><span className="section-kicker">YOUR NEXT SKILL STARTS HERE</span><h2>Make time for <em>something new.</em></h2><button className="button-primary" onClick={onGetStarted}>Get started — it's free to join <ArrowUpRight size={16}/></button><p>No money. Just time, skills and a few credits.</p></section>
