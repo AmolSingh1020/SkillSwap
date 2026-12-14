@@ -25,7 +25,7 @@ The demo environment is seeded with 20 fictional members, 28 skill offers and we
 
 - Every demo member starts with 10 credits.
 - Booking deducts credits immediately; the mentor receives credits only when the session is marked Completed.
-- Cancelling at least two hours before start returns 100%; cancelling less than two hours before start returns 50%, rounded down.
+- Cancellation is unavailable during the first two hours after a booking is created. After that cooldown, cancelling at least two hours before session start returns 100%; cancelling less than two hours before session start returns 50%, rounded down.
 - Cancelled slots reopen. A zero-credit refund is still recorded as a Refund ledger event.
 - Ratings are 1–5, one per completed booking. Offer averages retain the seeded rating history and are updated using a weighted average.
 - A session remains active until it is Completed or Cancelled.
