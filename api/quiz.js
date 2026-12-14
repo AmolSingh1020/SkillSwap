@@ -12,8 +12,8 @@ async function getUser(accessToken) {
   return response.json()
 }
 
-async function askModel(messages, responseFormat = null) {
-  const gatewayToken = process.env.VERCEL_OIDC_TOKEN
+async function askModel(req, messages, responseFormat = null) {
+  const gatewayToken = req.headers['x-vercel-oidc-token'] || process.env.AI_GATEWAY_API_KEY
   if (!gatewayToken) throw new Error('The AI service is not configured for this deployment yet.')
   const response = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
     method: 'POST',
@@ -64,7 +64,7 @@ export default async function handler(req, res) {
         try { quotaMessage = JSON.parse(quotaText)?.message || quotaMessage } catch {}
         return res.status(429).json({ error: quotaMessage })
       }
-      const answer = await askModel([
+      const answer = await askModel(req, [
         { role: 'system', content: 'You are SkillSwap Study Buddy, a concise, encouraging tutor for college students. Explain concepts clearly with short examples. Ask a follow-up only when necessary. Never claim a student earned credits from a chat. Keep answers useful and under 220 words.' },
         { role: 'user', content: message },
       ])
@@ -77,7 +77,7 @@ export default async function handler(req, res) {
     const secret = process.env.SKILLSWAP_QUIZ_SIGNING_SECRET
     if (!secret) return res.status(503).json({ error: 'The quiz reward service is not configured yet.' })
 
-    const raw = await askModel([
+    const raw = await askModel(req, [
       { role: 'system', content: 'Create one accurate, fair, college-student-level multiple-choice question. Return only a JSON object with keys question (string), options (array of exactly four short strings), correctAnswer (one exact option string), and explanation (string). The correctAnswer must exactly match one of options. Avoid ambiguous wording and make the question independently answerable.' },
       { role: 'user', content: 'Create a fresh question about: ' + topic + '. Do not repeat a generic definition question if a practical question is possible.' },
     ], { type: 'json_object' })
