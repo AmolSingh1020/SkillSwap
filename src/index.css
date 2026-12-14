@@ -503,3 +503,99 @@
 .mentor-leaderboard-row>strong{color:#435247;font:11px 'DM Mono'}
 .mentor-leaderboard-row>strong small{font-size:8px;color:#929b94}
 .leaderboard-note{margin:13px 0 0;font-size:9px;line-height:1.6;color:#909a92}
+
+
+/* Readable, truly rotating SkillSwap orbits + reduced central brain scale. */
+.ss-neural-brain{width:min(61.6%,476px);height:57.4%}
+.ss-neural-aura{width:min(66%,460px)}
+.skill-orbit-system{overflow:visible}
+.skill-orbit{width:122%;border-width:2px;will-change:transform}
+.skill-orbit--code{width:114.4%;animation:skillOrbitCode 18s linear infinite}
+.skill-orbit--language{width:135.2%;animation:skillOrbitLanguage 24s linear infinite}
+.skill-orbit--creative{width:101.4%;animation:skillOrbitCreative 31s linear infinite}
+.skill-orbit i{width:11px;height:11px;top:-6px;left:calc(50% - 5px);z-index:2}
+.skill-orbit:before{inset:7px;border-width:1px;opacity:.75}
+.skill-orbit:after{content:"";position:absolute;inset:0;border:2px solid transparent;border-top-color:rgba(246,249,246,.9);border-left-color:rgba(224,233,227,.28);border-radius:50%;filter:drop-shadow(0 0 7px rgba(242,247,243,.3));pointer-events:none}
+@keyframes skillOrbitCode{
+  0%{transform:translate(-50%,-50%) rotateX(67deg) rotateZ(-17deg)}
+  25%{transform:translate(-50%,-50%) rotateX(67deg) rotateZ(73deg)}
+  50%{transform:translate(-50%,-50%) rotateX(67deg) rotateZ(163deg)}
+  75%{transform:translate(-50%,-50%) rotateX(67deg) rotateZ(253deg)}
+  100%{transform:translate(-50%,-50%) rotateX(67deg) rotateZ(343deg)}
+}
+@keyframes skillOrbitLanguage{
+  0%{transform:translate(-50%,-50%) rotateX(69deg) rotateY(19deg) rotateZ(42deg)}
+  25%{transform:translate(-50%,-50%) rotateX(69deg) rotateY(19deg) rotateZ(132deg)}
+  50%{transform:translate(-50%,-50%) rotateX(69deg) rotateY(19deg) rotateZ(222deg)}
+  75%{transform:translate(-50%,-50%) rotateX(69deg) rotateY(19deg) rotateZ(312deg)}
+  100%{transform:translate(-50%,-50%) rotateX(69deg) rotateY(19deg) rotateZ(402deg)}
+}
+@keyframes skillOrbitCreative{
+  0%{transform:translate(-50%,-50%) rotateX(76deg) rotateY(-22deg) rotateZ(12deg)}
+  25%{transform:translate(-50%,-50%) rotateX(76deg) rotateY(-22deg) rotateZ(102deg)}
+  50%{transform:translate(-50%,-50%) rotateX(76deg) rotateY(-22deg) rotateZ(192deg)}
+  75%{transform:translate(-50%,-50%) rotateX(76deg) rotateY(-22deg) rotateZ(282deg)}
+  100%{transform:translate(-50%,-50%) rotateX(76deg) rotateY(-22deg) rotateZ(372deg)}
+}
+.skill-orbit-label{z-index:4;min-width:184px;padding:11px 13px;gap:6px;border-color:rgba(225,235,227,.48);background:rgba(5,8,7,.88);box-shadow:0 8px 25px rgba(0,0,0,.36),0 0 18px rgba(226,236,228,.08)}
+.skill-orbit-label span{font-size:8px;letter-spacing:1.15px;color:#c2cec5}
+.skill-orbit-label strong{font-size:11px;line-height:1.35;color:#f3f6f3}
+.skill-orbit-label--code{left:4%;top:18%}
+.skill-orbit-label--language{right:3%;top:49%}
+.skill-orbit-label--creative{left:9%;bottom:18%}
+.skill-orbit-note{font-size:10px;color:rgba(244,248,244,.82)}
+.skill-orbit-note--one{right:8%;top:17%}
+.skill-orbit-note--two{right:10%;bottom:18%;font-size:13px}
+.skill-orbit-note--three{position:absolute;left:40%;top:14%;font:9px 'DM Mono',monospace;color:rgba(229,238,230,.72);letter-spacing:.2px;white-space:nowrap;text-shadow:0 0 12px rgba(255,255,255,.18)}
+.skill-orbit-categories{font-size:8px;letter-spacing:1px;gap:11px;color:rgba(238,244,239,.82);background:rgba(5,8,7,.58);padding:9px 14px}
+@media(max-width:850px){
+  .ss-neural-brain{width:65.8%;height:54.6%;top:46%}
+  .ss-neural-aura{width:72%;top:46%}
+  .skill-orbit{width:126%}
+  .skill-orbit--code{width:120%}
+  .skill-orbit--language{width:140%}
+  .skill-orbit--creative{width:110%}
+  .skill-orbit-label{min-width:158px;padding:9px 10px}
+  .skill-orbit-label strong{font-size:9.5px}
+  .skill-orbit-note--three{left:38%;font-size:8px}
+}
+@media(max-width:640px){
+  .ss-neural-brain{width:70%;height:52.5%;top:44%}
+  .ss-neural-aura{width:78%;top:44%}
+  .skill-orbit-system{inset:0 -2%}
+  .skill-orbit{top:45%;width:130%;height:44%}
+  .skill-orbit--code{width:122%;height:43%}
+  .skill-orbit--language{width:144%;height:55%}
+  .skill-orbit--creative{width:112%;height:62%}
+  .skill-orbit-label{min-width:0;max-width:48%;padding:7px 8px;gap:3px}
+  .skill-orbit-label span{font-size:6.5px;letter-spacing:.6px}
+  .skill-orbit-label strong{font-size:8px;white-space:normal}
+  .skill-orbit-label--code{left:2%;top:15%}
+  .skill-orbit-label--language{right:2%;top:57%}
+  .skill-orbit-label--creative{left:4%;bottom:17%}
+  .skill-orbit-note{font-size:7px}
+  .skill-orbit-note--one{right:4%;top:19%}
+  .skill-orbit-note--two{right:6%;bottom:18%;font-size:9px}
+  .skill-orbit-note--three{left:30%;top:12%;font-size:6.5px}
+  .skill-orbit-categories{bottom:57px;max-width:92%;gap:6px;padding:7px 8px;font-size:5.5px;letter-spacing:.45px;white-space:normal;flex-wrap:wrap;line-height:1.6}
+}
+@media(prefers-reduced-motion:reduce){
+  .skill-orbit,.skill-orbit-label,.ss-neural-brain{animation:none!important}
+}
+
+/* Booking picker: 4-by-3 compact session-time cards instead of a select menu. */
+.booking-slot-picker{margin:18px 0 8px}
+.booking-slot-picker-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.booking-slot-picker-head span{font:8px 'DM Mono',monospace;letter-spacing:1.25px;color:#59645c}
+.booking-slot-picker-head small{font:9px Manrope;color:#8a948c}
+.booking-slot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-height:290px;overflow-y:auto;padding:2px 3px 4px 0}
+.booking-slot-option{min-width:0;min-height:66px;padding:9px 7px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;border:1px solid #dce2dc;border-radius:3px;background:#fff;color:#667168;text-align:center;transition:background .18s,border-color .18s,transform .18s,box-shadow .18s}
+.booking-slot-option span{font:8px 'DM Mono',monospace;letter-spacing:.25px;color:#879188;white-space:nowrap}
+.booking-slot-option strong{font:700 12px Manrope;color:#313b33;white-space:nowrap}
+.booking-slot-option:hover{border-color:#9eada0;background:#f2f5f1;transform:translateY(-1px)}
+.booking-slot-option.selected{border-color:#4d6052;background:#e9efe9;box-shadow:inset 0 0 0 1px #4d6052;color:#35473a}
+.booking-slot-option.selected span{color:#596d5d}
+.booking-slot-option.selected strong{color:#283c2e}
+.booking-slots-empty{padding:18px;border:1px dashed #d3dbd4;color:#858f87;font-size:10px;text-align:center}
+@media(max-width:850px){.booking-slot-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.booking-slot-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.booking-slot-option{min-height:60px}}
