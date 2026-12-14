@@ -185,7 +185,7 @@ export default function App() {
     if (!user) return
     const [{ data: profileData }, { data: ledgerData }] = await Promise.all([
       supabase.from('profiles').select('id,display_name,avatar_url').eq('id', user.id).maybeSingle(),
-      supabase.from('credit_ledger').select('id,entry_type,amount,description,created_at,booking_id,quiz_attempt_id').eq('user_id', user.id).order('created_at', { ascending: false }).limit(100),
+      supabase.from('credit_ledger').select('id,entry_type,amount,description,created_at,booking_id,quiz_attempt_id').eq('user_id', user.id).order('created_at', { ascending: false }),
     ])
     if (profileData) setProfile(profileData)
     const entries = ledgerData || []
