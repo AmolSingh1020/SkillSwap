@@ -4,7 +4,18 @@
 
 export default function NeuralHero() {
   return (
-    <div className="neural-scene" aria-label="SkillSwap knowledge orbits">
+    <div className="neural-scene" aria-label="A luminous silver brain surrounded by animated SkillSwap knowledge orbits">
+      <div className="ss-neural-aura" aria-hidden="true" />
+      <div className="ss-neural-brain" aria-hidden="true">
+        <img
+          src="/skillswap-brain.avif"
+          alt=""
+          decoding="async"
+          fetchPriority="high"
+          draggable="false"
+        />
+      </div>
+
       <div className="skill-orbit-system" aria-hidden="true">
         <div className="skill-orbit skill-orbit--code"><i /></div>
         <div className="skill-orbit skill-orbit--language"><i /></div>
