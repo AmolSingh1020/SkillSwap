@@ -199,14 +199,14 @@ export default function App() {
     const ids = (data || []).map(offer => offer.id)
     let slotRows = []
     if (ids.length) {
-      const { data: slots, error: slotError } = await supabase.from('offer_slots').select('id,offer_id,starts_at').in('offer_id', ids).eq('is_booked', false).gte('starts_at', new Date().toISOString()).order('starts_at')
+      const { data: slots, error: slotError } = await supabase.from('offer_slots').select('id,offer_id,starts_at').in('offer_id', ids).eq('is_booked', false).gte('starts_at', new Date().toISOString()).lte('starts_at', new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()).order('starts_at')
       if (!slotError) slotRows = slots || []
     }
     setOffers((data || []).map(offer => ({ ...offer, available_slots: slotRows.filter(slot => slot.offer_id === offer.id) })))
   }
 
   async function loadBookings() {
-    const { data, error } = await supabase.from('bookings').select('id,booking_code,learner_id,mentor_id,offer_id,slot_id,starts_at,credits,status,created_at,completed_at,skill_offers(title,category,duration_minutes),profiles!bookings_mentor_id_fkey(display_name)').or('learner_id.eq.' + user.id + ',mentor_id.eq.' + user.id).order('starts_at', { ascending: true })
+    const { data, error } = await supabase.from('bookings').select('id,booking_code,learner_id,mentor_id,offer_id,slot_id,starts_at,credits,status,created_at,completed_at,skill_offers(title,category,duration_minutes),profiles!bookings_mentor_id_fkey(display_name),reviews!reviews_booking_id_fkey(id)').or('learner_id.eq.' + user.id + ',mentor_id.eq.' + user.id).order('starts_at', { ascending: true })
     if (error) { showNotice(error.message, 'error'); return }
     setBookings(data || [])
   }
@@ -387,7 +387,7 @@ export default function App() {
           const learner = booking.learner_id === user.id
           const isMentor = booking.mentor_id === user.id
           const start = new Date(booking.starts_at)
-          return <article className="session-row" key={booking.id}><div className="session-date"><strong>{start.toLocaleDateString('en-IN',{day:'2-digit'})}</strong><span>{start.toLocaleDateString('en-IN',{month:'short'})}</span></div><div className="session-main"><span className="section-kicker">{learner ? 'YOU ARE LEARNING' : 'YOU ARE TEACHING'}</span><h3>{booking.skill_offers?.title || 'Skill session'}</h3><p>{learner ? 'Mentor: ' + (booking.profiles?.display_name || 'Community mentor') : 'Learner: ' + booking.learner_id.slice(0,8)} · {formatDate(booking.starts_at)}</p><small>BOOKING ID · {booking.booking_code}</small></div><div className="session-side"><strong>{learner ? '−' : '+'}{booking.credits} CR</strong><span className={'status-pill ' + booking.status.toLowerCase()}>{booking.status}</span>{booking.status === 'Booked' && learner && <button className="session-action muted" disabled={busy} onClick={() => cancelBooking(booking.id)}>Cancel booking</button>}{booking.status === 'Booked' && isMentor && start <= new Date() && <button className="session-action" disabled={busy} onClick={() => completeBooking(booking.id)}>Mark complete</button>}{booking.status === 'Completed' && learner && <button className="session-action" onClick={() => setRatingBooking(booking)}>Rate session</button>}</div></article>
+          return <article className="session-row" key={booking.id}><div className="session-date"><strong>{start.toLocaleDateString('en-IN',{day:'2-digit'})}</strong><span>{start.toLocaleDateString('en-IN',{month:'short'})}</span></div><div className="session-main"><span className="section-kicker">{learner ? 'YOU ARE LEARNING' : 'YOU ARE TEACHING'}</span><h3>{booking.skill_offers?.title || 'Skill session'}</h3><p>{learner ? 'Mentor: ' + (booking.profiles?.display_name || 'Community mentor') : 'Learner: ' + booking.learner_id.slice(0,8)} · {formatDate(booking.starts_at)}</p><small>BOOKING ID · {booking.booking_code}</small></div><div className="session-side"><strong>{learner ? '−' : '+'}{booking.credits} CR</strong><span className={'status-pill ' + booking.status.toLowerCase()}>{booking.status}</span>{booking.status === 'Booked' && learner && <button className="session-action muted" disabled={busy} onClick={() => cancelBooking(booking.id)}>Cancel booking</button>}{booking.status === 'Booked' && isMentor && start <= new Date() && <button className="session-action" disabled={busy} onClick={() => completeBooking(booking.id)}>Mark complete</button>}{booking.status === 'Completed' && learner && !(booking.reviews?.length) && <button className="session-action" onClick={() => setRatingBooking(booking)}>Rate session</button>}{booking.status === 'Completed' && learner && !!booking.reviews?.length && <span className="rated-note">Rated ✓</span>}</div></article>
         })}</div> : <div className="empty-state"><div className="empty-icon"><CalendarDays size={22}/></div><h3>Your calendar is clear.</h3><p>Book your first learning session from the marketplace.</p><button className="button-primary" onClick={() => navigate('marketplace')}>Explore skills <ArrowUpRight size={15}/></button></div>}
       </section>}
 
