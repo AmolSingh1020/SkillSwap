@@ -603,3 +603,41 @@
 
 .cancel-cooldown-note{display:block;margin-top:5px;color:#9a8262;font:7px 'DM Mono';letter-spacing:.35px;text-align:right}
 .session-action:disabled{opacity:.48;cursor:not-allowed;transform:none}
+
+
+/* Minimal centred brain with three continuously revolving elliptical orbits. */
+.neural-scene{perspective:1000px}
+.ss-simple-aura{
+  position:absolute;left:50%;top:50%;width:48%;aspect-ratio:1;
+  transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle,rgba(224,231,226,.16),transparent 68%);
+  filter:blur(24px);pointer-events:none;z-index:1;
+}
+.ss-simple-brain{
+  position:absolute;z-index:3;left:50%;top:50%;width:min(54%,420px);height:62%;
+  display:grid;place-items:center;transform:translate(-50%,-50%);
+  pointer-events:none;
+}
+.ss-simple-brain img{
+  display:block;width:100%;height:100%;object-fit:contain;mix-blend-mode:screen;
+  filter:grayscale(1) brightness(1.08) contrast(1.08) drop-shadow(0 18px 28px rgba(0,0,0,.3));
+  user-select:none;-webkit-user-drag:none;
+  animation:ss-simple-brain-turn 18s ease-in-out infinite;
+}
+.ss-simple-orbits{position:absolute;z-index:2;inset:0;pointer-events:none}
+.ss-simple-orbit{
+  position:absolute;left:50%;top:50%;width:88%;height:34%;
+  border:1.5px solid rgba(222,231,225,.68);border-radius:50%;
+  transform-style:preserve-3d;will-change:transform;
+  box-shadow:0 0 10px rgba(230,239,232,.12);
+}
+.ss-simple-orbit--one{animation:ss-simple-orbit-one 22s linear infinite;border-color:rgba(238,244,239,.78)}
+.ss-simple-orbit--two{width:98%;height:43%;animation:ss-simple-orbit-two 29s linear infinite;border-color:rgba(198,211,201,.55)}
+.ss-simple-orbit--three{width:76%;height:53%;animation:ss-simple-orbit-three 36s linear infinite;border-color:rgba(220,230,222,.48)}
+@keyframes ss-simple-orbit-one{from{transform:translate(-50%,-50%) rotateX(68deg) rotateZ(-18deg)}to{transform:translate(-50%,-50%) rotateX(68deg) rotateZ(342deg)}}
+@keyframes ss-simple-orbit-two{from{transform:translate(-50%,-50%) rotateX(70deg) rotateY(17deg) rotateZ(38deg)}to{transform:translate(-50%,-50%) rotateX(70deg) rotateY(17deg) rotateZ(398deg)}}
+@keyframes ss-simple-orbit-three{from{transform:translate(-50%,-50%) rotateX(74deg) rotateY(-16deg) rotateZ(8deg)}to{transform:translate(-50%,-50%) rotateX(74deg) rotateY(-16deg) rotateZ(368deg)}}
+@keyframes ss-simple-brain-turn{0%,100%{transform:rotateY(-4deg)}50%{transform:rotateY(4deg)}}
+@media(max-width:850px){.ss-simple-brain{width:62%;height:58%}.ss-simple-orbit--one{width:100%}.ss-simple-orbit--two{width:112%}.ss-simple-orbit--three{width:88%}}
+@media(max-width:640px){.ss-simple-brain{width:68%;height:54%}.ss-simple-orbit{width:112%;height:37%}.ss-simple-orbit--two{width:126%;height:47%}.ss-simple-orbit--three{width:96%;height:57%}}
+@media(prefers-reduced-motion:reduce){.ss-simple-orbit,.ss-simple-brain img{animation:none!important}}
