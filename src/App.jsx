@@ -1,80 +1,425 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import {
+  ArrowLeftRight, ArrowUpRight, ArrowRight, ArrowDown, Menu, X, Sparkles,
+  BookOpen, Clock3, Wallet, CalendarDays, History, LogOut, Search,
+  SlidersHorizontal, Star, Plus, CheckCircle2, AlertCircle, BrainCircuit,
+  Send, Coins, ChevronDown,
+} from 'lucide-react'
 import NeuralHero from './NeuralHero'
-import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowDown, ArrowLeftRight, ArrowUpRight, ArrowRight, Menu, X, Sparkles, Clock3, CircleArrowUpRight } from 'lucide-react'
+import { supabase } from './lib/supabaseClient'
 
-const offers = [
-  { initials: 'AK', name: 'Aarav K.', skill: 'Figma to functional UI', category: 'DESIGN', level: 'Intermediate', credits: '3', color: 'stone' },
-  { initials: 'SR', name: 'Sana R.', skill: 'The art of storytelling', category: 'CREATIVE', level: 'Beginner', credits: '2', color: 'sand' },
-  { initials: 'VM', name: 'Vihaan M.', skill: 'Python, without the panic', category: 'TECH', level: 'Beginner', credits: '4', color: 'blue' },
+const PUBLIC_NAV = [{ id: 'home', label: 'Home' }, { id: 'how', label: 'How it works' }, { id: 'about', label: 'Our idea' }]
+const MEMBER_NAV = [
+  { id: 'marketplace', label: 'Marketplace', icon: BookOpen },
+  { id: 'credits', label: 'My credits', icon: Wallet },
+  { id: 'sessions', label: 'Sessions', icon: CalendarDays },
+  { id: 'history', label: 'Credit history', icon: History },
 ]
-const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+const CATEGORIES = ['Design', 'Development', 'Languages', 'Creative', 'Business', 'Music', 'Academics', 'Other']
+const LEVELS = ['Beginner', 'Intermediate', 'Advanced']
+const initials = (name = 'SkillSwap Member') => name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase()).join('') || 'SS'
+const formatDate = value => new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const errorMessage = error => error?.message || 'Something went wrong. Please try again.'
+
+function AuthDialog({ onClose, onSuccess }) {
+  const [mode, setMode] = useState('signup')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  async function submit(event) {
+    event.preventDefault(); setBusy(true); setError(''); setMessage('')
+    try {
+      if (mode === 'signup') {
+        const { data, error: signUpError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: name.trim() } } })
+        if (signUpError) throw signUpError
+        if (data.session) onSuccess(data.session)
+        else setMessage('Account created. Check your email to confirm your address, then sign in.')
+      } else {
+        const { data, error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+        if (signInError) throw signInError
+        onSuccess(data.session)
+      }
+    } catch (err) { setError(errorMessage(err)) }
+    finally { setBusy(false) }
+  }
+  return <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
+    <motion.div className="auth-dialog" initial={{ opacity: 0, y: 18, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 18, scale: .98 }}>
+      <button className="modal-close" onClick={onClose} aria-label="Close"><X size={18}/></button>
+      <div className="auth-mark"><ArrowLeftRight size={21}/></div>
+      <div className="eyebrow"><span/> YOUR NEXT SKILL IS WAITING</div>
+      <h2>{mode === 'signup' ? 'Make room to grow.' : 'Welcome back.'}</h2>
+      <p className="auth-intro">{mode === 'signup' ? 'Create your SkillSwap account. Your first 10 credits are on us.' : 'Pick up where you left off.'}</p>
+      <div className="auth-tabs"><button className={mode === 'signup' ? 'selected' : ''} onClick={() => { setMode('signup'); setError(''); setMessage('') }}>Create account</button><button className={mode === 'login' ? 'selected' : ''} onClick={() => { setMode('login'); setError(''); setMessage('') }}>Sign in</button></div>
+      <form onSubmit={submit} className="auth-form">
+        {mode === 'signup' && <label>Your name<input value={name} onChange={event => setName(event.target.value)} placeholder="How should we call you?" required minLength={2}/></label>}
+        <label>Email address<input type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" required autoComplete="email"/></label>
+        <label>Password<input type="password" value={password} onChange={event => setPassword(event.target.value)} placeholder="At least 8 characters" required minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}/></label>
+        {error && <div className="form-alert error"><AlertCircle size={15}/>{error}</div>}
+        {message && <div className="form-alert success"><CheckCircle2 size={15}/>{message}</div>}
+        <button className="button-primary auth-submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signup' ? 'Create my account' : 'Sign in'} <ArrowUpRight size={16}/></button>
+      </form>
+      <div className="auth-footnote"><span className="lock-icon">⌑</span> Your account and credits are private to you.</div>
+    </motion.div>
+  </div>
+}
+
+function OfferCard({ offer, onBook }) {
+  const mentor = offer.profiles?.display_name || 'Community mentor'
+  const freeSlots = offer.available_slots || []
+  return <motion.article className="offer-card" initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .12 }} whileHover={{ y: -4 }}>
+    <div className="offer-top"><span className="offer-category">{offer.category}</span><span className="offer-level">{offer.level}</span></div>
+    <div className="offer-mentor-row"><span className="offer-avatar">{initials(mentor)}</span><span className="offer-mentor">{mentor}<small>COMMUNITY MENTOR</small></span><span className="offer-rating"><Star size={12} fill="currentColor"/> {Number(offer.average_rating || 0).toFixed(1)}</span></div>
+    <h3>{offer.title}</h3><p className="offer-description">{offer.description || 'A focused peer-learning session. Bring your curiosity and leave with something new.'}</p>
+    <div className="offer-meta"><span><Clock3 size={13}/> {offer.duration_minutes} min</span><span><Coins size={13}/> {offer.credit_cost} credits</span></div>
+    <div className="offer-bottom"><span className="slot-label">{freeSlots.length ? freeSlots.length + ' open ' + (freeSlots.length === 1 ? 'slot' : 'slots') : 'Fully booked'}</span><button className="offer-book" disabled={!freeSlots.length} onClick={() => onBook(offer)}>{freeSlots.length ? 'Book a slot' : 'Fully booked'} <ArrowUpRight size={14}/></button></div>
+  </motion.article>
+}
+
+function CreateOfferDialog({ onClose, onCreate, busy }) {
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000); tomorrow.setMinutes(0, 0, 0)
+  const localDate = new Date(tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+  const [form, setForm] = useState({ title: '', description: '', category: 'Development', level: 'Beginner', duration_minutes: '60', credit_cost: '2', starts_at: localDate })
+  const set = (key, value) => setForm(prev => ({ ...prev, [key]: value }))
+  return <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
+    <motion.div className="content-dialog" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
+      <button className="modal-close" onClick={onClose}><X size={18}/></button><div className="eyebrow"><span/> SHARE WHAT YOU KNOW</div><h2>Create a skill offer</h2><p className="dialog-copy">One good session can unlock someone's next big idea.</p>
+      <form className="dialog-form" onSubmit={event => { event.preventDefault(); onCreate(form) }}>
+        <label>Skill title<input value={form.title} onChange={e => set('title', e.target.value)} required maxLength={80} placeholder="e.g. Build your first React app"/></label>
+        <label>What will learners take away?<textarea value={form.description} onChange={e => set('description', e.target.value)} maxLength={400} placeholder="Describe what you can teach…" rows={3}/></label>
+        <div className="form-grid"><label>Category<select value={form.category} onChange={e => set('category', e.target.value)}>{CATEGORIES.map(x => <option key={x}>{x}</option>)}</select></label><label>Level<select value={form.level} onChange={e => set('level', e.target.value)}>{LEVELS.map(x => <option key={x}>{x}</option>)}</select></label></div>
+        <div className="form-grid"><label>Duration<select value={form.duration_minutes} onChange={e => set('duration_minutes', e.target.value)}><option value="30">30 minutes</option><option value="60">60 minutes</option></select></label><label>Credit cost<select value={form.credit_cost} onChange={e => set('credit_cost', e.target.value)}>{[1,2,3,4,5].map(x => <option key={x} value={x}>{x} credits</option>)}</select></label></div>
+        <label>First available slot<input type="datetime-local" value={form.starts_at} min={new Date().toISOString().slice(0, 16)} onChange={e => set('starts_at', e.target.value)} required/></label>
+        <button className="button-primary auth-submit" disabled={busy}>{busy ? 'Publishing…' : 'Publish offer'} <ArrowUpRight size={16}/></button>
+      </form>
+    </motion.div>
+  </div>
+}
+
+function BookingDialog({ offer, onClose, onBook, busy }) {
+  const [slotId, setSlotId] = useState(offer.available_slots?.[0]?.id || '')
+  return <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
+    <motion.div className="content-dialog compact-dialog" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
+      <button className="modal-close" onClick={onClose}><X size={18}/></button><div className="eyebrow"><span/> RESERVE YOUR LEARNING HOUR</div><h2>{offer.title}</h2><p className="dialog-copy">{offer.credit_cost} credits · {offer.duration_minutes} minutes</p>
+      <label className="slot-select-label">Choose a time<select value={slotId} onChange={e => setSlotId(e.target.value)}>{offer.available_slots.map(slot => <option value={slot.id} key={slot.id}>{formatDate(slot.starts_at)}</option>)}</select></label>
+      <p className="booking-note"><Coins size={15}/> Credits are deducted when you book. The mentor earns them after the session is completed.</p>
+      <button className="button-primary auth-submit" disabled={!slotId || busy} onClick={() => onBook(slotId)}>{busy ? 'Booking…' : 'Confirm booking'} <ArrowUpRight size={16}/></button>
+    </motion.div>
+  </div>
+}
+
+function RateDialog({ onClose, onRate, busy }) {
+  const [rating, setRating] = useState(5)
+  const [review, setReview] = useState('')
+  return <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
+    <motion.div className="content-dialog compact-dialog" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
+      <button className="modal-close" onClick={onClose}><X size={18}/></button><div className="eyebrow"><span/> CLOSE THE LOOP</div><h2>How was the session?</h2><p className="dialog-copy">Your feedback helps the next learner choose well.</p>
+      <div className="rating-picker">{[1,2,3,4,5].map(value => <button key={value} className={value <= rating ? 'active' : ''} onClick={() => setRating(value)} aria-label={value + ' stars'}><Star fill="currentColor" size={27}/></button>)}</div>
+      <label className="review-label">A note for the mentor <textarea rows={3} value={review} onChange={e => setReview(e.target.value)} maxLength={400} placeholder="What did you find useful?"/></label>
+      <button className="button-primary auth-submit" disabled={busy} onClick={() => onRate(rating, review)}>{busy ? 'Submitting…' : 'Submit rating'} <ArrowUpRight size={16}/></button>
+    </motion.div>
+  </div>
+}
 
 export default function App() {
+  const [session, setSession] = useState(null)
+  const [profile, setProfile] = useState(null)
+  const [balance, setBalance] = useState(0)
+  const [ledger, setLedger] = useState([])
+  const [offers, setOffers] = useState([])
+  const [bookings, setBookings] = useState([])
+  const [page, setPage] = useState('home')
   const [menuOpen, setMenuOpen] = useState(false)
-  const [toast, setToast] = useState(false)
-  const notify = () => { setToast(true); window.setTimeout(() => setToast(false), 2400) }
-  const nav = (id) => { setMenuOpen(false); jump(id) }
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false)
+  const [authOpen, setAuthOpen] = useState(false)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [bookingOffer, setBookingOffer] = useState(null)
+  const [ratingBooking, setRatingBooking] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState(null)
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('All')
+  const [level, setLevel] = useState('All')
+  const [sortBy, setSortBy] = useState('rating')
+  const [quizTopic, setQuizTopic] = useState('JavaScript')
+  const [quiz, setQuiz] = useState(null)
+  const [quizAnswer, setQuizAnswer] = useState('')
+  const [quizFeedback, setQuizFeedback] = useState(null)
+  const [aiPrompt, setAiPrompt] = useState('')
+  const [aiReply, setAiReply] = useState('')
+  const [aiBusy, setAiBusy] = useState(false)
+
+  const user = session?.user || null
+  const name = profile?.display_name || user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Member'
+
+  useEffect(() => {
+    let alive = true
+    supabase.auth.getSession().then(({ data }) => { if (alive) setSession(data.session) })
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => { if (alive) setSession(nextSession) })
+    return () => { alive = false; listener.subscription.unsubscribe() }
+  }, [])
+
+  useEffect(() => {
+    if (!user) {
+      setProfile(null); setBalance(0); setLedger([]); setBookings([])
+      if (['marketplace', 'credits', 'sessions', 'history'].includes(page)) setPage('home')
+      return
+    }
+    refreshAccount()
+  }, [user?.id])
+
+  useEffect(() => { if (user && page === 'marketplace') loadOffers() }, [user?.id, page])
+  useEffect(() => { if (user && page === 'sessions') loadBookings() }, [user?.id, page])
+
+  const filteredOffers = useMemo(() => offers.filter(offer => {
+    const query = search.trim().toLowerCase()
+    const mentor = offer.profiles?.display_name || ''
+    const matchesQuery = !query || (offer.title + ' ' + (offer.description || '') + ' ' + mentor).toLowerCase().includes(query)
+    return matchesQuery && (category === 'All' || offer.category === category) && (level === 'All' || offer.level === level)
+  }).sort((a,b) => sortBy === 'cost' ? a.credit_cost - b.credit_cost : Number(b.average_rating || 0) - Number(a.average_rating || 0)), [offers, search, category, level, sortBy])
+
+  async function refreshAccount() {
+    if (!user) return
+    const [{ data: profileData }, { data: ledgerData }] = await Promise.all([
+      supabase.from('profiles').select('id,display_name,avatar_url').eq('id', user.id).maybeSingle(),
+      supabase.from('credit_ledger').select('id,entry_type,amount,description,created_at,booking_id,quiz_attempt_id').eq('user_id', user.id).order('created_at', { ascending: false }).limit(100),
+    ])
+    if (profileData) setProfile(profileData)
+    const entries = ledgerData || []
+    setLedger(entries)
+    setBalance(entries.reduce((sum, entry) => sum + Number(entry.amount || 0), 0))
+  }
+
+  async function loadOffers() {
+    const { data, error } = await supabase.from('skill_offers').select('id,mentor_id,title,description,category,level,duration_minutes,credit_cost,average_rating,rating_count,profiles!skill_offers_mentor_id_fkey(display_name,avatar_url)').eq('is_active', true).order('created_at', { ascending: false })
+    if (error) { showNotice(error.message, 'error'); return }
+    const ids = (data || []).map(offer => offer.id)
+    let slotRows = []
+    if (ids.length) {
+      const { data: slots, error: slotError } = await supabase.from('offer_slots').select('id,offer_id,starts_at').in('offer_id', ids).eq('is_booked', false).gte('starts_at', new Date().toISOString()).order('starts_at')
+      if (!slotError) slotRows = slots || []
+    }
+    setOffers((data || []).map(offer => ({ ...offer, available_slots: slotRows.filter(slot => slot.offer_id === offer.id) })))
+  }
+
+  async function loadBookings() {
+    const { data, error } = await supabase.from('bookings').select('id,booking_code,learner_id,mentor_id,offer_id,slot_id,starts_at,credits,status,created_at,completed_at,skill_offers(title,category,duration_minutes),profiles!bookings_mentor_id_fkey(display_name)').or('learner_id.eq.' + user.id + ',mentor_id.eq.' + user.id).order('starts_at', { ascending: true })
+    if (error) { showNotice(error.message, 'error'); return }
+    setBookings(data || [])
+  }
+
+  function showNotice(message, kind = 'success') {
+    setNotice({ message, kind })
+    window.setTimeout(() => setNotice(null), 3600)
+  }
+  function navigate(id) {
+    setPage(id); setMenuOpen(false); setProfileMenuOpen(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  function guardPage(id) {
+    if (!user) { setAuthOpen(true); return }
+    navigate(id)
+  }
+
+  async function createOffer(form) {
+    setBusy(true)
+    try {
+      const startsAt = new Date(form.starts_at)
+      if (Number.isNaN(startsAt.getTime()) || startsAt <= new Date()) throw new Error('Choose a future time slot.')
+      const { data: offer, error } = await supabase.from('skill_offers').insert({
+        mentor_id: user.id, title: form.title.trim(), description: form.description.trim(),
+        category: form.category, level: form.level, duration_minutes: Number(form.duration_minutes),
+        credit_cost: Number(form.credit_cost), is_active: true,
+      }).select('id').single()
+      if (error) throw error
+      const { error: slotError } = await supabase.from('offer_slots').insert({ offer_id: offer.id, starts_at: startsAt.toISOString() })
+      if (slotError) { await supabase.from('skill_offers').delete().eq('id', offer.id); throw slotError }
+      setCreateOpen(false); await loadOffers(); showNotice('Your skill offer is live.')
+    } catch (error) { showNotice(errorMessage(error), 'error') }
+    finally { setBusy(false) }
+  }
+
+  async function bookSession(slotId) {
+    setBusy(true)
+    try {
+      const { data, error } = await supabase.rpc('book_session', { p_slot_id: slotId })
+      if (error) throw error
+      setBookingOffer(null); await Promise.all([refreshAccount(), loadOffers()])
+      showNotice('Session booked. Your booking ID is ' + (data?.booking_code || 'ready') + '.')
+    } catch (error) { showNotice(errorMessage(error), 'error') }
+    finally { setBusy(false) }
+  }
+
+  async function cancelBooking(bookingId) {
+    setBusy(true)
+    try {
+      const { data, error } = await supabase.rpc('cancel_session', { p_booking_id: bookingId })
+      if (error) throw error
+      await Promise.all([loadBookings(), refreshAccount(), loadOffers()])
+      showNotice('Session cancelled. ' + (data?.refund_amount ?? 0) + ' credits refunded.')
+    } catch (error) { showNotice(errorMessage(error), 'error') }
+    finally { setBusy(false) }
+  }
+
+  async function completeBooking(bookingId) {
+    setBusy(true)
+    try {
+      const { error } = await supabase.rpc('complete_session', { p_booking_id: bookingId })
+      if (error) throw error
+      await Promise.all([loadBookings(), refreshAccount()])
+      showNotice('Session marked complete. Credits have been transferred to your wallet.')
+    } catch (error) { showNotice(errorMessage(error), 'error') }
+    finally { setBusy(false) }
+  }
+
+  async function submitRating(rating, review) {
+    setBusy(true)
+    try {
+      const { error } = await supabase.rpc('rate_session', { p_booking_id: ratingBooking.id, p_rating: rating, p_review: review })
+      if (error) throw error
+      setRatingBooking(null); await loadBookings(); await loadOffers()
+      showNotice('Thanks! Your rating has been published.')
+    } catch (error) { showNotice(errorMessage(error), 'error') }
+    finally { setBusy(false) }
+  }
+
+  async function generateQuestion() {
+    setQuiz(null); setQuizAnswer(''); setQuizFeedback(null); setBusy(true)
+    try {
+      const { data: { session: currentSession } } = await supabase.auth.getSession()
+      const response = await fetch('/api/quiz', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (currentSession?.access_token || '') }, body: JSON.stringify({ action: 'generate', topic: quizTopic }) })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || 'Could not generate a question.')
+      setQuiz(result)
+    } catch (error) { showNotice(errorMessage(error), 'error') }
+    finally { setBusy(false) }
+  }
+
+  async function submitQuizAnswer() {
+    if (!quiz || !quizAnswer) return
+    setBusy(true)
+    try {
+      const { data, error } = await supabase.rpc('submit_quiz_answer', { p_attempt_id: quiz.attemptId, p_answer: quizAnswer })
+      if (error) throw error
+      setQuizFeedback(data); await refreshAccount()
+    } catch (error) { showNotice(errorMessage(error), 'error') }
+    finally { setBusy(false) }
+  }
+
+  async function askAssistant(event) {
+    event.preventDefault()
+    if (!aiPrompt.trim()) return
+    setAiBusy(true); setAiReply('')
+    try {
+      const { data: { session: currentSession } } = await supabase.auth.getSession()
+      const response = await fetch('/api/quiz', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (currentSession?.access_token || '') }, body: JSON.stringify({ action: 'ask', message: aiPrompt.trim() }) })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || 'The AI tutor is unavailable right now.')
+      setAiReply(result.answer); setAiPrompt('')
+    } catch (error) { showNotice(errorMessage(error), 'error') }
+    finally { setAiBusy(false) }
+  }
+
+  async function signOut() {
+    await supabase.auth.signOut(); setProfileMenuOpen(false); setPage('home'); showNotice('You have signed out.')
+  }
 
   return <div className="site-shell">
     <header className="topbar">
-      <a className="brand" href="#top"><span className="brand-mark"><ArrowLeftRight size={16}/></span><span className="brand-word">skill<span className="brand-light">swap</span><sup>®</sup><small>by 2601040002</small></span></a>
+      <button className="brand" onClick={() => navigate('home')} aria-label="SkillSwap home"><span className="brand-mark"><ArrowLeftRight size={16}/></span><span className="brand-word">skill<span className="brand-light">swap</span><sup>®</sup><small>by 2601040002</small></span></button>
       <nav className={menuOpen ? 'nav-links open' : 'nav-links'}>
-        <button onClick={() => nav('explore')}>Explore skills</button>
-        <button onClick={() => nav('how')}>How it works</button>
-        <button onClick={() => nav('exchange')}>Our idea</button>
-        <button className="mobile-cta" onClick={notify}>Get started <ArrowUpRight size={15}/></button>
+        {PUBLIC_NAV.map(item => <button key={item.id} className={page === item.id ? 'active' : ''} onClick={() => navigate(item.id)}>{item.label}</button>)}
+        {user && <span className="nav-separator"/>}
+        {user && MEMBER_NAV.map(item => { const Icon = item.icon; return <button key={item.id} className={'member-nav ' + (page === item.id ? 'active' : '')} onClick={() => guardPage(item.id)}><Icon size={14}/>{item.label}</button> })}
+        <button className="mobile-cta" onClick={() => { setAuthOpen(true); setMenuOpen(false) }}>{user ? 'Account' : 'Get started'} <ArrowUpRight size={15}/></button>
       </nav>
-      <button className="header-cta" onClick={notify}><span><strong>Get started</strong><small>No money. Just time &amp; credits.</small></span><ArrowUpRight size={16}/></button>
+      <div className="header-actions">
+        {user ? <>
+          <button className="credits-pill" onClick={() => navigate('credits')}><Coins size={15}/><span>My credits</span><strong>{balance}</strong></button>
+          <div className="profile-wrap"><button className="profile-trigger" onClick={() => setProfileMenuOpen(!profileMenuOpen)}><span className="profile-avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt=""/> : initials(name)}</span><span className="profile-name">{name}</span><ChevronDown size={13}/></button>
+            {profileMenuOpen && <div className="profile-menu"><div className="profile-menu-user"><strong>{name}</strong><small>{user.email}</small></div><button onClick={() => navigate('credits')}><Wallet size={14}/> My credits</button><button onClick={signOut}><LogOut size={14}/> Sign out</button></div>}
+          </div>
+        </> : <button className="header-cta" onClick={() => setAuthOpen(true)}><span><strong>Get started</strong><small>No money. Just time &amp; credits.</small></span><ArrowUpRight size={16}/></button>}
+      </div>
       <button className="menu-toggle" aria-label="Toggle navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
     </header>
 
-    <main id="top">
-      <section className="hero">
-        <NeuralHero />
-        <div className="hero-side">
-          <div className="hero-intro">
-            <div className="eyebrow"><span/> A COMMUNITY BUILT ON SHARING</div>
-            <h1>Knowledge grows when it's <em>shared.</em></h1>
-            <p>Trade what you know for what you want to learn. Every skill has value. Every hour opens a new possibility.</p>
-            <div className="hero-actions">
-              <button className="button-primary" onClick={() => nav('explore')}>Explore skills <ArrowUpRight size={16}/></button>
-              <button className="button-quiet" onClick={() => nav('how')}>How it works <ArrowDown size={14}/></button>
-            </div>
+    <main>
+      {page === 'home' && <HomePage onNavigate={navigate} onGetStarted={() => setAuthOpen(true)}/>}
+      {page === 'how' && <PublicPage type="how" onGetStarted={() => setAuthOpen(true)}/>}
+      {page === 'about' && <PublicPage type="about" onGetStarted={() => setAuthOpen(true)}/>}
+
+      {page === 'marketplace' && user && <section className="workspace-page">
+        <div className="workspace-heading"><div><div className="eyebrow"><span/> LEARN SOMETHING NEW</div><h1>The <em>marketplace.</em></h1><p>Find a skill, meet a mentor, and trade time instead of money.</p></div><button className="button-primary" onClick={() => setCreateOpen(true)}><Plus size={16}/> Teach a skill <ArrowUpRight size={15}/></button></div>
+        <div className="filter-bar"><label className="search-box"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search skills or mentors…"/></label><label><SlidersHorizontal size={14}/><select value={category} onChange={e => setCategory(e.target.value)}><option>All</option>{CATEGORIES.map(x => <option key={x}>{x}</option>)}</select></label><label><select value={level} onChange={e => setLevel(e.target.value)}><option>All</option>{LEVELS.map(x => <option key={x}>{x}</option>)}</select></label><label><select value={sortBy} onChange={e => setSortBy(e.target.value)}><option value="rating">Top rated</option><option value="cost">Lowest credits</option></select></label></div>
+        {filteredOffers.length ? <div className="offer-grid">{filteredOffers.map(offer => <OfferCard key={offer.id} offer={offer} onBook={setBookingOffer}/>)}</div> : <div className="empty-state"><div className="empty-icon"><BookOpen size={22}/></div><h3>No skills found yet.</h3><p>Try another filter, or be the first to share what you know.</p><button className="button-primary" onClick={() => setCreateOpen(true)}>Create the first offer <ArrowUpRight size={15}/></button></div>}
+      </section>}
+
+      {page === 'credits' && user && <section className="workspace-page">
+        <div className="workspace-heading"><div><div className="eyebrow"><span/> YOUR TIME WALLET</div><h1>Time is your <em>currency.</em></h1><p>Earn credits by teaching, use them to learn, or answer a quick challenge.</p></div></div>
+        <div className="wallet-layout">
+          <div className="wallet-card"><div className="wallet-card-top"><span>AVAILABLE BALANCE</span><Wallet size={18}/></div><strong className="wallet-balance">{balance}<small>CR</small></strong><p>Credits are earned by sharing skills and completing learning challenges.</p><div className="wallet-foot"><span>NO CASH. JUST SKILLS.</span><span>01 / WALLET</span></div></div>
+          <div className="wallet-stats"><div><span>Earned from teaching</span><strong>+{ledger.filter(row => row.entry_type === 'Earning').reduce((s,row) => s + Number(row.amount),0)} <small>CR</small></strong></div><div><span>Earned from challenges</span><strong>+{ledger.filter(row => row.entry_type === 'Quiz').reduce((s,row) => s + Number(row.amount),0)} <small>CR</small></strong></div><div><span>Spent on learning</span><strong>{ledger.filter(row => row.entry_type === 'Booking').reduce((s,row) => s + Math.abs(Number(row.amount)),0)} <small>CR</small></strong></div></div>
+        </div>
+        <div className="section-heading-row"><div><div className="section-kicker">01 — EARN BY LEARNING</div><h2>Question of the <em>moment.</em></h2><p>Ask the AI to challenge you on a topic. Get one credit for each correct answer, up to five credits per day.</p></div><div className="earned-chip"><Sparkles size={14}/> DAILY CHALLENGE</div></div>
+        <div className="quiz-layout">
+          <div className="quiz-card"><div className="quiz-card-head"><span><BrainCircuit size={17}/> AI CHALLENGE</span><span>+1 CR / CORRECT</span></div>
+            <label className="topic-label">Choose your topic<input value={quizTopic} onChange={e => setQuizTopic(e.target.value)} placeholder="e.g. Python, Figma, calculus…" maxLength={60}/></label>
+            <button className="button-primary quiz-generate" onClick={generateQuestion} disabled={busy || !quizTopic.trim()}>{busy ? 'Preparing your question…' : 'Generate a question'} <Sparkles size={15}/></button>
+            {quiz && <div className="quiz-question"><span className="quiz-q-label">YOUR CHALLENGE</span><h3>{quiz.question}</h3><div className="quiz-options">{quiz.options.map((option,index) => <label key={index} className={quizAnswer === option ? 'quiz-option chosen' : 'quiz-option'}><input type="radio" name="quiz-answer" value={option} checked={quizAnswer === option} onChange={() => setQuizAnswer(option)}/><span>{String.fromCharCode(65 + index)}</span>{option}</label>)}</div>
+              {!quizFeedback ? <button className="button-primary" disabled={!quizAnswer || busy} onClick={submitQuizAnswer}>Check my answer <ArrowRight size={15}/></button> : <div className={quizFeedback.is_correct ? 'quiz-result correct' : 'quiz-result incorrect'}><strong>{quizFeedback.is_correct ? 'Correct — +' + quizFeedback.credits_awarded + ' credit!' : 'Not quite — keep learning.'}</strong><p>{quizFeedback.explanation || quiz.explanation}</p>{quizFeedback.daily_cap_reached && <small>You've reached today's five-credit challenge limit.</small>}<button onClick={() => { setQuiz(null); setQuizAnswer(''); setQuizFeedback(null) }}>Try another question <ArrowRight size={14}/></button></div>}
+            </div>}
           </div>
-          <div className="hero-note">
-            <div className="note-mark"><ArrowLeftRight size={19}/></div>
-            <div><span>THE SKILLSWAP PRINCIPLE</span><strong>Give an hour. Gain a skill.</strong><small>No money. Just know-how.</small></div>
-            <span className="note-index">01 / 01</span>
+          <div className="ai-side-card"><div className="ai-side-icon"><Sparkles size={18}/></div><span className="section-kicker">YOUR ON-DEMAND STUDY BUDDY</span><h3>Ask anything.<br/><em>Learn in the moment.</em></h3><p>Stuck on a concept? Ask the SkillSwap AI tutor for a simple explanation, examples, or a hint.</p>
+            <form className="ai-ask-form" onSubmit={askAssistant}><input value={aiPrompt} onChange={e => setAiPrompt(e.target.value)} placeholder="Ask about a concept…" maxLength={1200}/><button aria-label="Ask AI" disabled={aiBusy || !aiPrompt.trim()}><Send size={15}/></button></form>
+            {aiBusy && <div className="ai-thinking"><span/> Thinking through it…</div>}{aiReply && <div className="ai-reply">{aiReply}</div>}
+            <div className="ai-disclaimer">AI responses can make mistakes. Use them as a learning aid.</div>
           </div>
         </div>
-      </section>
+      </section>}
 
-      <section className="ticker"><div className="ticker-track">{Array.from({length:2}).map((_,i)=><div className="ticker-set" key={i}>{['DESIGN','DEVELOPMENT','LANGUAGES','CREATIVITY','STRATEGY','MUSIC','COMMUNICATION'].map((x,j)=><span key={j}>{x}<i>✳</i></span>)}</div>)}</div></section>
+      {page === 'sessions' && user && <section className="workspace-page">
+        <div className="workspace-heading"><div><div className="eyebrow"><span/> YOUR LEARNING CALENDAR</div><h1>My <em>sessions.</em></h1><p>Keep track of the skills you're learning and the people you're teaching.</p></div><button className="button-primary" onClick={() => navigate('marketplace')}>Find a session <ArrowUpRight size={15}/></button></div>
+        {bookings.length ? <div className="session-list">{bookings.map(booking => {
+          const learner = booking.learner_id === user.id
+          const isMentor = booking.mentor_id === user.id
+          const start = new Date(booking.starts_at)
+          return <article className="session-row" key={booking.id}><div className="session-date"><strong>{start.toLocaleDateString('en-IN',{day:'2-digit'})}</strong><span>{start.toLocaleDateString('en-IN',{month:'short'})}</span></div><div className="session-main"><span className="section-kicker">{learner ? 'YOU ARE LEARNING' : 'YOU ARE TEACHING'}</span><h3>{booking.skill_offers?.title || 'Skill session'}</h3><p>{learner ? 'Mentor: ' + (booking.profiles?.display_name || 'Community mentor') : 'Learner: ' + booking.learner_id.slice(0,8)} · {formatDate(booking.starts_at)}</p><small>BOOKING ID · {booking.booking_code}</small></div><div className="session-side"><strong>{learner ? '−' : '+'}{booking.credits} CR</strong><span className={'status-pill ' + booking.status.toLowerCase()}>{booking.status}</span>{booking.status === 'Booked' && learner && <button className="session-action muted" disabled={busy} onClick={() => cancelBooking(booking.id)}>Cancel booking</button>}{booking.status === 'Booked' && isMentor && start <= new Date() && <button className="session-action" disabled={busy} onClick={() => completeBooking(booking.id)}>Mark complete</button>}{booking.status === 'Completed' && learner && <button className="session-action" onClick={() => setRatingBooking(booking)}>Rate session</button>}</div></article>
+        })}</div> : <div className="empty-state"><div className="empty-icon"><CalendarDays size={22}/></div><h3>Your calendar is clear.</h3><p>Book your first learning session from the marketplace.</p><button className="button-primary" onClick={() => navigate('marketplace')}>Explore skills <ArrowUpRight size={15}/></button></div>}
+      </section>}
 
-      <section className="intro-section" id="how">
-        <div className="section-kicker">01 <span>—</span> THE IDEA</div>
-        <div className="intro-content"><h2>Your time is<br/>worth <em>something.</em></h2><div className="intro-text"><p>What if learning didn't start with a price tag? SkillSwap turns time into a shared currency. Teach for an hour, earn credits. Spend those credits learning something entirely new.</p><div className="principle"><span className="principle-icon"><Clock3 size={18}/></span><span>One hour given.<br/><strong>One new possibility earned.</strong></span></div></div></div>
-      </section>
-
-      <section className="market-section" id="explore">
-        <div className="section-kicker">02 <span>—</span> THE MARKETPLACE</div>
-        <div className="market-heading"><div><h2>Something to teach.<br/><em>Something to learn.</em></h2><p>A few things your community knows a thing or two about.</p></div><button className="text-link" onClick={notify}>Explore all skills <ArrowUpRight size={16}/></button></div>
-        <div className="offer-grid">{offers.map((offer,i)=><motion.article className="offer-card" key={offer.skill} initial={{opacity:0,y:20}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.2}} transition={{duration:.5,delay:i*.09}} whileHover={{y:-5}}>
-          <div className="offer-top"><span className="offer-category">{offer.category}</span><ArrowUpRight size={17}/></div>
-          <div className="offer-avatar-row"><span className={'avatar '+offer.color}>{offer.initials}</span><span className="offer-mentor">{offer.name}<small>COMMUNITY MENTOR</small></span></div>
-          <h3>{offer.skill}</h3><div className="offer-bottom"><span>{offer.level}</span><span className="credit-price">{offer.credits} <small>CR</small></span></div>
-        </motion.article>)}</div>
-        <div className="market-foot"><span><Sparkles size={14}/> A preview of the skills waiting to be shared.</span><button onClick={notify}>See the full marketplace <ArrowRight size={15}/></button></div>
-      </section>
-
-      <section className="exchange-section" id="exchange">
-        <div className="exchange-visual"><div className="chrome-shape shape-a"/><div className="chrome-shape shape-b"/><div className="exchange-symbol"><ArrowLeftRight size={34}/></div><span>GIVE ↔ GAIN</span></div>
-        <div className="exchange-copy"><div className="section-kicker">03 <span>—</span> A BETTER KIND OF CURRENCY</div><h2>Give a skill.<br/><em>Get one back.</em></h2><p>No payments. No awkward favours. Just a fair exchange of time, talent, and the things we're all still learning.</p><button className="button-primary" onClick={notify}>Be part of the exchange <ArrowUpRight size={16}/></button></div>
-      </section>
+      {page === 'history' && user && <section className="workspace-page">
+        <div className="workspace-heading"><div><div className="eyebrow"><span/> EVERY CREDIT HAS A STORY</div><h1>Credit <em>history.</em></h1><p>A transparent record of every credit earned, spent, and refunded.</p></div></div>
+        <div className="history-card"><div className="history-head"><span>ACTIVITY</span><span>AMOUNT</span></div>{ledger.length ? ledger.map(entry => <div className="history-row" key={entry.id}><div className="history-symbol">{entry.amount > 0 ? <ArrowDown size={15}/> : <ArrowUpRight size={15}/>}</div><div className="history-description"><strong>{entry.description || entry.entry_type}</strong><small>{entry.entry_type} · {formatDate(entry.created_at)}</small></div><strong className={entry.amount > 0 ? 'amount-positive' : 'amount-negative'}>{entry.amount > 0 ? '+' : ''}{entry.amount} CR</strong></div>) : <div className="empty-inline">Your credit activity will appear here.</div>}</div>
+      </section>}
     </main>
-
-    <footer className="footer"><div className="footer-top"><a className="brand" href="#top"><span className="brand-mark"><ArrowLeftRight size={16}/></span><span>skill<span className="brand-light">swap</span></span><sup>®</sup></a><span className="footer-thought">A little knowledge goes a long way.</span><button className="back-top" onClick={() => window.scrollTo({top:0,behavior:'smooth'})}>BACK TO TOP <ArrowUpRight size={14}/></button></div><div className="footer-bottom"><span>© 2026 SKILLSWAP. MADE TO BE SHARED.</span><span className="roll-number">BUILT BY <strong>2601040002</strong></span><span>PW IOI · PUNE</span></div></footer>
-    <AnimatePresence>{toast && <motion.div className="toast" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} exit={{opacity:0,y:12}}>The SkillSwap experience is taking shape. <Sparkles size={14}/></motion.div>}</AnimatePresence>
+    <Footer onNavigate={navigate}/>
+    <AnimatePresence>{authOpen && <AuthDialog onClose={() => setAuthOpen(false)} onSuccess={() => { setAuthOpen(false); showNotice('Welcome to SkillSwap. Your wallet is ready.') }}/>}</AnimatePresence>
+    <AnimatePresence>{createOpen && <CreateOfferDialog onClose={() => setCreateOpen(false)} onCreate={createOffer} busy={busy}/>}</AnimatePresence>
+    <AnimatePresence>{bookingOffer && <BookingDialog offer={bookingOffer} onClose={() => setBookingOffer(null)} onBook={bookSession} busy={busy}/>}</AnimatePresence>
+    <AnimatePresence>{ratingBooking && <RateDialog onClose={() => setRatingBooking(null)} onRate={submitRating} busy={busy}/>}</AnimatePresence>
+    <AnimatePresence>{notice && <motion.div className={'toast ' + notice.kind} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}>{notice.kind === 'error' ? <AlertCircle size={15}/> : <CheckCircle2 size={15}/>} {notice.message}</motion.div>}</AnimatePresence>
   </div>
+}
+
+function HomePage({ onNavigate, onGetStarted }) {
+  return <>
+    <section className="hero"><NeuralHero/><div className="hero-side"><div className="hero-intro"><div className="eyebrow"><span/> A COMMUNITY BUILT ON SHARING</div><h1>Knowledge grows when it's <em>shared.</em></h1><p>Trade what you know for what you want to learn. Every skill has value. Every hour opens a new possibility.</p><div className="hero-actions"><button className="button-primary" onClick={onGetStarted}>Get started <ArrowUpRight size={16}/></button><button className="button-quiet" onClick={() => onNavigate('how')}>How it works <ArrowDown size={14}/></button></div></div><div className="hero-note"><div className="note-mark"><ArrowLeftRight size={19}/></div><div><span>THE SKILLSWAP PRINCIPLE</span><strong>Give an hour. Gain a skill.</strong><small>No money. Just know-how.</small></div><span className="note-index">01 / 01</span></div></div></section>
+    <section className="ticker"><div className="ticker-track">{Array.from({length:2}).map((_,i)=><div className="ticker-set" key={i}>{['DESIGN','DEVELOPMENT','LANGUAGES','CREATIVITY','STRATEGY','MUSIC','COMMUNICATION'].map((x,j)=><span key={j}>{x}<i>✳</i></span>)}</div>)}</div></section>
+    <section className="intro-section"><div className="section-kicker">01 <span>—</span> THE IDEA</div><div className="intro-content"><h2>Your time is<br/>worth <em>something.</em></h2><div className="intro-text"><p>What if learning didn't start with a price tag? SkillSwap turns time into a shared currency. Teach for an hour, earn credits. Spend those credits learning something entirely new.</p><div className="principle"><span className="principle-icon"><Clock3 size={18}/></span><span>One hour given.<br/><strong>One new possibility earned.</strong></span></div></div></div></section>
+    <section className="public-feature"><div className="feature-graphic"><div className="feature-orbit orbit-a"/><div className="feature-orbit orbit-b"/><div className="feature-center"><ArrowLeftRight size={34}/></div><span className="feature-label label-a">SHARE A SKILL</span><span className="feature-label label-b">GAIN A CREDIT</span></div><div className="feature-copy"><div className="section-kicker">02 — THE EXCHANGE</div><h2>No price tags.<br/><em>Just possibilities.</em></h2><p>Teach a skill for an hour. Earn credits. Spend those credits learning from someone else. Knowledge keeps moving, and everyone grows.</p><button className="text-link" onClick={() => onNavigate('how')}>See how it works <ArrowUpRight size={15}/></button></div></section>
+    <section className="public-bottom-cta"><span className="section-kicker">YOUR NEXT SKILL STARTS HERE</span><h2>Make time for <em>something new.</em></h2><button className="button-primary" onClick={onGetStarted}>Get started — it's free to join <ArrowUpRight size={16}/></button><p>No money. Just time, skills and a few credits.</p></section>
+  </>
+}
+
+function PublicPage({ type, onGetStarted }) {
+  if (type === 'how') return <section className="public-content-page"><div className="eyebrow"><span/> THE SKILLSWAP LOOP</div><h1>Learn by giving.<br/><em>Grow by sharing.</em></h1><p className="public-lead">Every member has something to teach and something left to learn. SkillSwap makes that exchange simple.</p><div className="steps-grid">{[{n:'01',title:'Share what you know',text:'Create a skill offer, pick a level and duration, and open a time slot.'},{n:'02',title:'Earn time credits',text:'When a learner completes a session with you, the credits move into your wallet.'},{n:'03',title:'Spend them learning',text:'Browse the marketplace, book an open slot and learn from another student.'},{n:'04',title:'Keep the circle moving',text:'Rate your session, build trust and pass your knowledge on again.'}].map(step => <article className="step-card" key={step.n}><span>{step.n}</span><h3>{step.title}</h3><p>{step.text}</p></article>)}</div><div className="public-cta-inline"><div><strong>Ready to make your first exchange?</strong><small>Join the community and start with 10 credits.</small></div><button className="button-primary" onClick={onGetStarted}>Get started <ArrowUpRight size={15}/></button></div></section>
+  return <section className="public-content-page about-page"><div className="eyebrow"><span/> WHY WE BUILT THIS</div><h1>Knowledge should<br/><em>keep moving.</em></h1><p className="public-lead">SkillSwap is a student-to-student skill exchange built around one simple belief: the best things we learn often come from each other.</p><div className="about-columns"><div><span className="section-kicker">THE CURRENCY</span><h2>Time, not money.</h2><p>Credits make the exchange fair and simple. You teach to earn them, then use them to learn from someone else.</p></div><div><span className="section-kicker">THE COMMUNITY</span><h2>Everyone has value.</h2><p>You don't need to be an expert in everything. Just be willing to share what you know and stay curious about what you don't.</p></div></div><div className="public-cta-inline"><div><strong>Make your knowledge count.</strong><small>PW IOI Pune · Built by 2601040002</small></div><button className="button-primary" onClick={onGetStarted}>Join SkillSwap <ArrowUpRight size={15}/></button></div></section>
+}
+
+function Footer({ onNavigate }) {
+  return <footer className="footer"><div className="footer-top"><button className="brand" onClick={() => onNavigate('home')}><span className="brand-mark"><ArrowLeftRight size={16}/></span><span className="brand-word">skill<span className="brand-light">swap</span><sup>®</sup><small>by 2601040002</small></span></button><span className="footer-thought">A little knowledge goes a long way.</span><button className="back-top" onClick={() => window.scrollTo({top:0,behavior:'smooth'})}>BACK TO TOP <ArrowUpRight size={14}/></button></div><div className="footer-bottom"><span>© 2026 SKILLSWAP. MADE TO BE SHARED.</span><span>PW IOI · PUNE</span><span>KNOWLEDGE IN CIRCULATION.</span></div></footer>
 }
