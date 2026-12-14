@@ -12,7 +12,9 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 @media(prefers-reduced-motion:reduce){.brain-float,.orbit,.scene-aura,.scene-live-dot{animation:none!important}}
-\n@media(max-width:640px){.brand-word small{font-size:7px;margin-left:5px}.brain-float img{width:178%;height:178%}.orbit{border-width:2px}.code-fragment{font-size:7px;padding:6px 7px}}\n
+
+@media(max-width:640px){.brand-word small{font-size:7px;margin-left:5px}.brain-float img{width:178%;height:178%}.orbit{border-width:2px}.code-fragment{font-size:7px;padding:6px 7px}}
+
 
 /* Public pages and member workspace */
 .nav-separator{width:1px;height:19px;background:#d9ddda;margin:0 2px}
