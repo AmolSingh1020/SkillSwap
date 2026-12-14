@@ -17,24 +17,20 @@ export default function NeuralHero() {
       </div>
 
       <div className="skill-orbit-system" aria-hidden="true">
-        <div className="skill-orbit skill-orbit--code"><i /></div>
-        <div className="skill-orbit skill-orbit--language"><i /></div>
-        <div className="skill-orbit skill-orbit--creative"><i /></div>
-
-        <div className="skill-orbit-label skill-orbit-label--code">
-          <span>01 / CODE & BUILD</span><strong>React · Python · JavaScript</strong>
+        <div className="skill-orbit skill-orbit--code">
+          <span className="skill-orbit-copy skill-orbit-copy--top">CODE · REACT · PYTHON · JAVASCRIPT</span>
+          <span className="skill-orbit-copy skill-orbit-copy--bottom">BUILD · SHARE · LEARN · REPEAT</span>
+          <i />
         </div>
-        <div className="skill-orbit-label skill-orbit-label--language">
-          <span>02 / LANGUAGE EXCHANGE</span><strong>English · Hindi · Spanish</strong>
+        <div className="skill-orbit skill-orbit--language">
+          <span className="skill-orbit-copy skill-orbit-copy--top">LANGUAGES · ENGLISH · HINDI · SPANISH</span>
+          <span className="skill-orbit-copy skill-orbit-copy--bottom">WORDS CONNECT PEOPLE · EXCHANGE IDEAS</span>
+          <i />
         </div>
-        <div className="skill-orbit-label skill-orbit-label--creative">
-          <span>03 / MUSIC & CREATE</span><strong>♪ Music · Design · Ideas</strong>
-        </div>
-        <div className="skill-orbit-note skill-orbit-note--one">const knowledge = shared;</div>
-        <div className="skill-orbit-note skill-orbit-note--two">♪ ♫ ♩ &nbsp; keep creating</div>
-        <div className="skill-orbit-note skill-orbit-note--three">Teach what you know. Learn what you love.</div>
-        <div className="skill-orbit-categories">
-          <span>DESIGN</span><b>·</b><span>DEVELOPMENT</span><b>·</b><span>LANGUAGES</span><b>·</b><span>CREATIVE</span><b>·</b><span>BUSINESS</span><b>·</b><span>MUSIC</span><b>·</b><span>ACADEMICS</span>
+        <div className="skill-orbit skill-orbit--creative">
+          <span className="skill-orbit-copy skill-orbit-copy--top">CREATE · MUSIC ♫ · DESIGN · IDEAS</span>
+          <span className="skill-orbit-copy skill-orbit-copy--bottom">MAKE SOMETHING WORTH SHARING</span>
+          <i />
         </div>
       </div>
 
