@@ -112,25 +112,51 @@ function OfferCard({ offer, onBook }) {
 }
 
 function CreateOfferDialog({ onClose, onCreate, busy }) {
-  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000); tomorrow.setMinutes(0, 0, 0)
-  const localDate = new Date(tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-  const [form, setForm] = useState({ title: '', description: '', category: 'Development', level: 'Beginner', duration_minutes: '60', credit_cost: '2', starts_at: localDate })
-  const set = (key, value) => setForm(prev => ({ ...prev, [key]: value }))
-  return <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
-    <motion.div className="content-dialog" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
-      <button className="modal-close" onClick={onClose}><X size={18}/></button><div className="eyebrow"><span/> SHARE WHAT YOU KNOW</div><h2>Create a skill offer</h2><p className="dialog-copy">One good session can unlock someone's next big idea.</p>
-      <form className="dialog-form" onSubmit={event => { event.preventDefault(); onCreate(form) }}>
-        <label>Skill title<input value={form.title} onChange={e => set('title', e.target.value)} required maxLength={80} placeholder="e.g. Build your first React app"/></label>
-        <label>What will learners take away?<textarea value={form.description} onChange={e => set('description', e.target.value)} maxLength={400} placeholder="Describe what you can teach…" rows={3}/></label>
-        <div className="form-grid"><label>Category<select value={form.category} onChange={e => set('category', e.target.value)}>{CATEGORIES.map(x => <option key={x}>{x}</option>)}</select></label><label>Level<select value={form.level} onChange={e => set('level', e.target.value)}>{LEVELS.map(x => <option key={x}>{x}</option>)}</select></label></div>
-        <div className="form-grid"><label>Duration<select value={form.duration_minutes} onChange={e => set('duration_minutes', e.target.value)}><option value="30">30 minutes</option><option value="60">60 minutes</option></select></label><label>Credit cost<select value={form.credit_cost} onChange={e => set('credit_cost', e.target.value)}>{[1,2,3,4,5].map(x => <option key={x} value={x}>{x} credits</option>)}</select></label></div>
-        <label>First available slot<input type="datetime-local" value={form.starts_at} min={new Date().toISOString().slice(0, 16)} onChange={e => set('starts_at', e.target.value)} required/></label>
-        <button className="button-primary auth-submit" disabled={busy}>{busy ? 'Publishing…' : 'Publish offer'} <ArrowUpRight size={16}/></button>
+  const toLocal = date => new Date(date.getTime() - date.getTimezoneOffset()*60000).toISOString().slice(0,16)
+  const tomorrow = new Date(Date.now()+24*60*60*1000); tomorrow.setMinutes(0,0,0)
+  const nextDay = new Date(Date.now()+48*60*60*1000); nextDay.setMinutes(0,0,0)
+  const [form,setForm] = useState({
+    title:'',description:'',subject:'',category:'Development',level:'Beginner',
+    duration_minutes:'60',credit_cost:'2',slots:[toLocal(tomorrow),toLocal(nextDay)],
+  })
+  const set = (key,value) => setForm(prev=>({...prev,[key]:value}))
+  const addSlot = () => setForm(prev => prev.slots.length>=8 ? prev : ({
+    ...prev, slots:[...prev.slots,toLocal(new Date(Date.now()+(prev.slots.length+2)*24*60*60*1000))],
+  }))
+  const updateSlot = (index,value) => setForm(prev=>({...prev,slots:prev.slots.map((slot,i)=>i===index?value:slot)}))
+  const removeSlot = index => setForm(prev=>({...prev,slots:prev.slots.filter((_,i)=>i!==index)}))
+  const min = toLocal(new Date())
+  const max = toLocal(new Date(Date.now()+7*24*60*60*1000))
+  return <div className="modal-backdrop" onMouseDown={event=>event.target===event.currentTarget&&onClose()}>
+    <motion.div className="content-dialog" initial={{opacity:0,y:18}} animate={{opacity:1,y:0}}>
+      <button className="modal-close" onClick={onClose}><X size={18}/></button>
+      <div className="eyebrow"><span/> SHARE WHAT YOU KNOW</div>
+      <h2>Create a skill offer</h2>
+      <p className="dialog-copy">Set your subject, session value and available times across the next seven days.</p>
+      <form className="dialog-form" onSubmit={event=>{event.preventDefault();onCreate(form)}}>
+        <label>Session title<input value={form.title} onChange={e=>set('title',e.target.value)} required minLength={3} maxLength={80} placeholder="e.g. Build your first React app"/></label>
+        <label>Subject<input value={form.subject} onChange={e=>set('subject',e.target.value)} required maxLength={60} placeholder="e.g. React, guitar, calculus, Spanish"/></label>
+        <label>What will learners take away?<textarea value={form.description} onChange={e=>set('description',e.target.value)} maxLength={400} placeholder="Describe what you can teach…" rows={3}/></label>
+        <div className="form-grid">
+          <label>Category<select value={form.category} onChange={e=>set('category',e.target.value)}>{CATEGORIES.map(x=><option key={x}>{x}</option>)}</select></label>
+          <label>Level<select value={form.level} onChange={e=>set('level',e.target.value)}>{LEVELS.map(x=><option key={x}>{x}</option>)}</select></label>
+        </div>
+        <div className="form-grid">
+          <label>Duration<select value={form.duration_minutes} onChange={e=>set('duration_minutes',e.target.value)}><option value="30">30 minutes</option><option value="60">60 minutes</option></select></label>
+          <label>Credit cost<select value={form.credit_cost} onChange={e=>set('credit_cost',e.target.value)}>{[1,2,3,4,5].map(x=><option key={x} value={x}>{x} credits</option>)}</select></label>
+        </div>
+        <div className="slot-builder-head"><span>AVAILABLE TIME SLOTS</span><small>Within the next 7 days · one learner per slot</small></div>
+        {form.slots.map((slot,index)=><div className="slot-builder-row" key={index}>
+          <span>{String(index+1).padStart(2,'0')}</span>
+          <input type="datetime-local" value={slot} min={min} max={max} required onChange={e=>updateSlot(index,e.target.value)}/>
+          {form.slots.length>1&&<button type="button" className="remove-slot" onClick={()=>removeSlot(index)} aria-label="Remove slot"><X size={15}/></button>}
+        </div>)}
+        <button type="button" className="add-slot-button" disabled={form.slots.length>=8} onClick={addSlot}><Plus size={15}/> Add another time slot</button>
+        <button className="button-primary auth-submit" disabled={busy}>{busy?'Publishing…':'Publish offer'} <ArrowUpRight size={16}/></button>
       </form>
     </motion.div>
   </div>
 }
-
 function BookingDialog({ offer, onClose, onBook, busy }) {
   const [slotId, setSlotId] = useState(offer.available_slots?.[0]?.id || '')
   return <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
