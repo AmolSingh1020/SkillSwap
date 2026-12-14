@@ -4,12 +4,20 @@ import { useEffect, useRef } from 'react'
 function foldAmount(x, y, z, phase) {
   const longitude = Math.atan2(z, x)
   const latitude = Math.asin(Math.max(-1, Math.min(1, y)))
-  return 1
-    + 0.022 * Math.sin(14 * longitude + 2.8 * Math.sin(6 * latitude + phase)) * Math.cos(10 * latitude)
-    + 0.016 * Math.sin(22 * latitude - 2.1 * Math.sin(8 * longitude - phase))
-    + 0.009 * Math.cos(29 * longitude - 5 * latitude + phase) * Math.cos(17 * latitude)
+  const warpedU = longitude
+    + 0.24 * Math.sin(5 * latitude + 2.1 * longitude + phase)
+    + 0.11 * Math.sin(11 * latitude - 3.4 * longitude)
+  const warpedV = latitude
+    + 0.16 * Math.sin(4.6 * longitude + 3.2 * latitude - phase)
+    + 0.055 * Math.sin(9.2 * longitude - 5.1 * latitude)
+  const broadGyri = Math.sin(8.5 * warpedU + 1.7 * Math.sin(5.3 * warpedV + phase))
+    * Math.cos(5.8 * warpedV)
+  const crossFolds = Math.sin(12.4 * warpedV + 2.4 * Math.sin(4.8 * warpedU - phase))
+    * Math.cos(3.1 * warpedU)
+  const fineFolds = Math.sin(21 * warpedU + 7.5 * warpedV + 1.3 * Math.sin(8 * warpedV))
+    * Math.sin(11 * warpedV)
+  return 1 + 0.047 * broadGyri + 0.034 * crossFolds + 0.012 * fineFolds
 }
-
 function brainPoint(THREE, u, v, lift = 0) {
   const rawX = Math.cos(v) * Math.cos(u)
   const rawY = Math.sin(v)
@@ -17,19 +25,20 @@ function brainPoint(THREE, u, v, lift = 0) {
   const phase = rawX < 0 ? -0.72 : 0.72
   const radius = foldAmount(rawX, rawY, rawZ, phase) + lift
 
-  // One connected cerebral shell: the medial groove is sculpted into the front
-  // surface, rather than separating the two hemispheres into round objects.
-  const taper = 1 - 0.085 * rawY * rawY
-  let x = rawX * radius * 1.12 * taper
-  const y = rawY * radius * 0.84
-  let z = rawZ * radius * 0.78
-  const front = Math.max(0, Math.min(1, (rawZ + 0.08) / 0.78))
-  const medialCleft = Math.exp(-((x / 0.09) ** 2)) * front
-  z -= 0.115 * medialCleft
-  x *= 1 - 0.035 * medialCleft
+  // The crown is wider, the lower temporal region narrows, and the back is
+  // fuller than the front. This avoids a regular oval / melon silhouette.
+  const crownBulge = 1 + 0.10 * Math.exp(-(((rawY - 0.28) / 0.42) ** 2))
+  const lowerTaper = 1 - 0.19 * Math.max(0, (-rawY - 0.12) / 0.88)
+  const sideBulges = 1 + 0.035 * Math.sin(4.6 * u + 2.2 * Math.sin(3.2 * v)) * Math.cos(2.8 * v)
+  let x = rawX * radius * 1.08 * crownBulge * lowerTaper * sideBulges
+  const y = rawY * radius * 0.86
+  let z = rawZ * radius * (0.76 - 0.035 * Math.max(0, rawY))
+  const front = Math.max(0, Math.min(1, (rawZ + 0.06) / 0.72))
+  const medialCleft = Math.exp(-((x / 0.064) ** 2)) * front
+  z -= 0.19 * medialCleft
+  x *= 1 - 0.06 * medialCleft
   return new THREE.Vector3(x, y, z)
 }
-
 function addBrainSurface(THREE, parent) {
   const geometry = new THREE.SphereGeometry(1, 192, 144)
   const positions = geometry.attributes.position
@@ -55,36 +64,36 @@ function addBrainSurface(THREE, parent) {
   })
   parent.add(new THREE.Mesh(geometry, material))
 
-  // Dense, irregular sulci travel over both sides of the same cortical surface.
-  // Their spacing and direction vary so they read as folds, not latitude stripes.
+  // Irregular short sulci are scattered over the front of each hemisphere.
+  // Their directions and lengths vary; no repeated parallel bands or watermelon stripes.
   const grooveMaterials = [
-    new THREE.MeshStandardMaterial({ color: 0xe1e7e3, metalness: 0.38, roughness: 0.38, transparent: true, opacity: 0.52 }),
-    new THREE.MeshStandardMaterial({ color: 0x58635d, metalness: 0.2, roughness: 0.52, transparent: true, opacity: 0.48 }),
-    new THREE.MeshStandardMaterial({ color: 0xf1f4f2, metalness: 0.44, roughness: 0.32, transparent: true, opacity: 0.34 }),
+    new THREE.MeshStandardMaterial({ color: 0x59665e, metalness: 0.24, roughness: 0.58, transparent: true, opacity: 0.52 }),
+    new THREE.MeshStandardMaterial({ color: 0xdfe6e1, metalness: 0.42, roughness: 0.34, transparent: true, opacity: 0.28 }),
+    new THREE.MeshStandardMaterial({ color: 0x89958d, metalness: 0.32, roughness: 0.46, transparent: true, opacity: 0.38 }),
   ]
-  for (let side = 0; side < 2; side += 1) {
-    const uBase = side === 0 ? 0.1 : Math.PI - 0.1
-    for (let line = 0; line < 26; line += 1) {
-      const seed = line * 1.713 + side * 0.91
-      const vBase = -0.87 + (line / 25) * 1.74
-      const uLength = 0.72 + 0.44 * (0.5 + 0.5 * Math.sin(seed * 1.31))
-      const uStart = uBase + 0.04 * Math.sin(seed * 2.3)
-      const points = []
-      for (let step = 0; step <= 52; step += 1) {
-        const t = step / 52
-        const u = uStart + (side === 0 ? 1 : -1) * (uLength * t
-          + 0.055 * Math.sin(t * 8.5 + seed)
-          + 0.018 * Math.sin(t * 21 + seed * 1.7))
-        const v = vBase
-          + 0.105 * Math.sin(t * 6.4 + seed * 0.8)
-          + 0.035 * Math.sin(t * 17 + seed * 1.9)
-        points.push(brainPoint(THREE, u, v, 0.006))
-      }
-      const curve = new THREE.CatmullRomCurve3(points)
-      const radius = line % 5 === 0 ? 0.007 : (line % 2 === 0 ? 0.0048 : 0.0036)
-      const tube = new THREE.TubeGeometry(curve, 56, radius, 5, false)
-      parent.add(new THREE.Mesh(tube, grooveMaterials[line % grooveMaterials.length]))
+  const random = value => {
+    const raw = Math.sin(value * 127.1 + 311.7) * 43758.5453123
+    return raw - Math.floor(raw)
+  }
+  for (let line = 0; line < 92; line += 1) {
+    const side = line % 2
+    const seed = line * 1.731 + side * 0.91
+    const uStart = side === 0
+      ? 0.17 + random(seed + 0.4) * 1.18
+      : Math.PI - 0.17 - random(seed + 0.4) * 1.18
+    const vStart = -0.82 + random(seed + 1.7) * 1.64
+    const du = (random(seed + 3.2) - 0.5) * 0.52 * (side === 0 ? 1 : -1)
+    const dv = (random(seed + 5.8) - 0.5) * 0.72
+    const points = []
+    for (let step = 0; step <= 30; step += 1) {
+      const t = step / 30 - 0.5
+      const u = uStart + du * t + 0.07 * Math.sin(t * 8 + seed) + 0.022 * Math.sin(t * 19 + seed * 1.7)
+      const v = vStart + dv * t + 0.105 * Math.sin(t * 6.2 + seed * 0.8) + 0.035 * Math.sin(t * 15 + seed * 1.9)
+      points.push(brainPoint(THREE, u, v, 0.009))
     }
+    const radius = line % 7 === 0 ? 0.0062 : (line % 3 === 0 ? 0.0048 : 0.0037)
+    const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 34, radius, 5, false)
+    parent.add(new THREE.Mesh(tube, grooveMaterials[line % grooveMaterials.length]))
   }
 
   // Short branching folds break up the longer sulci around the frontal and
