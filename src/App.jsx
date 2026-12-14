@@ -21,6 +21,7 @@ const LEVELS = ['Beginner', 'Intermediate', 'Advanced']
 const initials = (name = 'SkillSwap Member') => name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase()).join('') || 'SS'
 const formatDate = value => new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 const errorMessage = error => error?.message || 'Something went wrong. Please try again.'
+const userCanSignIn = message => message.toLowerCase().includes('welcome') || message.toLowerCase().includes('credits')
 
 function AuthDialog({ onClose, onSuccess }) {
   const [mode, setMode] = useState('signup')
@@ -34,18 +35,45 @@ function AuthDialog({ onClose, onSuccess }) {
     event.preventDefault(); setBusy(true); setError(''); setMessage('')
     try {
       if (mode === 'signup') {
-        const { data, error: signUpError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: name.trim() } } })
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: { display_name: name.trim() },
+            emailRedirectTo: window.location.origin,
+          },
+        })
         if (signUpError) throw signUpError
         if (data.session) onSuccess(data.session)
-        else setMessage('Account created. Check your email to confirm your address, then sign in.')
+        else setMessage('Account created. Confirm your email to unlock your 10 welcome credits, then sign in.')
       } else {
         const { data, error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
         if (signInError) throw signInError
         onSuccess(data.session)
       }
+    } catch (err) {
+      const text = errorMessage(err)
+      setError(text.toLowerCase().includes('email not confirmed')
+        ? 'Please confirm your email first. Check your inbox or resend the confirmation link below.'
+        : text)
+    } finally { setBusy(false) }
+  }
+
+  async function resendConfirmation() {
+    if (!email.trim()) { setError('Enter your email address first.'); return }
+    setBusy(true); setError('')
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: { emailRedirectTo: window.location.origin },
+      })
+      if (resendError) throw resendError
+      setMessage('A new confirmation link has been sent. Check your inbox and spam folder.')
     } catch (err) { setError(errorMessage(err)) }
     finally { setBusy(false) }
   }
+
   return <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
     <motion.div className="auth-dialog" initial={{ opacity: 0, y: 18, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 18, scale: .98 }}>
       <button className="modal-close" onClick={onClose} aria-label="Close"><X size={18}/></button>
@@ -60,6 +88,7 @@ function AuthDialog({ onClose, onSuccess }) {
         <label>Password<input type="password" value={password} onChange={event => setPassword(event.target.value)} placeholder="At least 8 characters" required minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}/></label>
         {error && <div className="form-alert error"><AlertCircle size={15}/>{error}</div>}
         {message && <div className="form-alert success"><CheckCircle2 size={15}/>{message}</div>}
+        {mode === 'signup' && message && !userCanSignIn(message) && <button type="button" className="auth-resend" disabled={busy} onClick={resendConfirmation}>Resend confirmation email <ArrowUpRight size={14}/></button>}
         <button className="button-primary auth-submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signup' ? 'Create my account' : 'Sign in'} <ArrowUpRight size={16}/></button>
       </form>
       <div className="auth-footnote"><span className="lock-icon">⌑</span> Your account and credits are private to you.</div>
@@ -405,12 +434,67 @@ export default function App() {
   </div>
 }
 
+const SAMPLE_MENTORS = [
+  { initials: 'AM', name: 'Aarav Mehta', role: 'FRONT-END DEVELOPER', subject: 'Build a clean React interface', category: 'Development', detail: 'React · UI engineering', level: 'Intermediate', duration: '60 min', credits: 3, rating: '4.9', accent: 'mentor-avatar-one' },
+  { initials: 'IR', name: 'Isha Rao', role: 'VISUAL DESIGNER', subject: 'Design your first product in Figma', category: 'Design', detail: 'Figma · Design systems', level: 'Beginner', duration: '30 min', credits: 2, rating: '5.0', accent: 'mentor-avatar-two' },
+  { initials: 'KS', name: 'Kabir Shah', role: 'COMMUNICATION COACH', subject: 'Speak clearly and present with confidence', category: 'Communication', detail: 'Public speaking · Storytelling', level: 'All levels', duration: '60 min', credits: 2, rating: '4.8', accent: 'mentor-avatar-three' },
+  { initials: 'MS', name: 'Mira Sen', role: 'PYTHON ENTHUSIAST', subject: 'Make Python feel less intimidating', category: 'Academics', detail: 'Python · Problem solving', level: 'Beginner', duration: '30 min', credits: 1, rating: '4.9', accent: 'mentor-avatar-four' },
+]
+
+function MentorShowcase({ onGetStarted }) {
+  return <section className="mentor-showcase">
+    <div className="mentor-showcase-head">
+      <div>
+        <div className="section-kicker">03 — PEOPLE MAKE THE EXCHANGE</div>
+        <h2>Good skills.<br/><em>Better together.</em></h2>
+        <p>A preview of the people and sessions you’ll find inside SkillSwap.</p>
+      </div>
+      <div className="mentor-showcase-note"><span className="showcase-dot"/> SAMPLE PROFILES <small>Fictional demo mentors</small></div>
+    </div>
+    <div className="mentor-grid">
+      {SAMPLE_MENTORS.map((mentor, index) => (
+        <motion.article
+          className="mentor-card"
+          key={mentor.initials}
+          initial={{ opacity: 0, y: 30, filter: 'blur(7px)' }}
+          whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.68, delay: index * 0.1, ease: [0.22, 1, 0.36, 1] }}
+          whileHover={{ y: -7, transition: { duration: 0.22 } }}
+        >
+          <div className="mentor-card-top">
+            <span className="mentor-demo-label">DEMO MENTOR</span>
+            <span className="mentor-rating"><Star size={12} fill="currentColor"/> {mentor.rating}</span>
+          </div>
+          <div className="mentor-profile">
+            <div className={'mentor-avatar ' + mentor.accent}><span>{mentor.initials}</span></div>
+            <div><strong>{mentor.name}</strong><small>{mentor.role}</small></div>
+          </div>
+          <span className="mentor-category">{mentor.category}</span>
+          <h3>{mentor.subject}</h3>
+          <p className="mentor-detail">{mentor.detail}</p>
+          <div className="mentor-meta"><span>{mentor.level}</span><span>{mentor.duration}</span></div>
+          <div className="mentor-card-bottom">
+            <span><strong>{mentor.credits}</strong> credits</span>
+            <button onClick={onGetStarted}>Explore skills <ArrowUpRight size={14}/></button>
+          </div>
+        </motion.article>
+      ))}
+    </div>
+    <div className="mentor-showcase-foot">
+      <span>THESE ARE EXAMPLE LISTINGS, NOT LIVE MEMBERS.</span>
+      <button className="showcase-link" onClick={onGetStarted}>Join the exchange <ArrowRight size={15}/></button>
+    </div>
+  </section>
+}
+
 function HomePage({ onNavigate, onGetStarted }) {
   return <>
     <section className="hero"><NeuralHero/><div className="hero-side"><div className="hero-intro"><div className="eyebrow"><span/> A COMMUNITY BUILT ON SHARING</div><h1>Knowledge grows when it's <em>shared.</em></h1><p>Trade what you know for what you want to learn. Every skill has value. Every hour opens a new possibility.</p><div className="hero-actions"><button className="button-primary" onClick={onGetStarted}>Get started <ArrowUpRight size={16}/></button><button className="button-quiet" onClick={() => onNavigate('how')}>How it works <ArrowDown size={14}/></button></div></div><div className="hero-note"><div className="note-mark"><ArrowLeftRight size={19}/></div><div><span>THE SKILLSWAP PRINCIPLE</span><strong>Give an hour. Gain a skill.</strong><small>No money. Just know-how.</small></div><span className="note-index">01 / 01</span></div></div></section>
     <section className="ticker"><div className="ticker-track">{Array.from({length:2}).map((_,i)=><div className="ticker-set" key={i}>{['DESIGN','DEVELOPMENT','LANGUAGES','CREATIVITY','STRATEGY','MUSIC','COMMUNICATION'].map((x,j)=><span key={j}>{x}<i>✳</i></span>)}</div>)}</div></section>
     <section className="intro-section"><div className="section-kicker">01 <span>—</span> THE IDEA</div><div className="intro-content"><h2>Your time is<br/>worth <em>something.</em></h2><div className="intro-text"><p>What if learning didn't start with a price tag? SkillSwap turns time into a shared currency. Teach for an hour, earn credits. Spend those credits learning something entirely new.</p><div className="principle"><span className="principle-icon"><Clock3 size={18}/></span><span>One hour given.<br/><strong>One new possibility earned.</strong></span></div></div></div></section>
     <section className="public-feature"><div className="feature-graphic"><div className="feature-orbit orbit-a"/><div className="feature-orbit orbit-b"/><div className="feature-center"><ArrowLeftRight size={34}/></div><span className="feature-label label-a">SHARE A SKILL</span><span className="feature-label label-b">GAIN A CREDIT</span></div><div className="feature-copy"><div className="section-kicker">02 — THE EXCHANGE</div><h2>No price tags.<br/><em>Just possibilities.</em></h2><p>Teach a skill for an hour. Earn credits. Spend those credits learning from someone else. Knowledge keeps moving, and everyone grows.</p><button className="text-link" onClick={() => onNavigate('how')}>See how it works <ArrowUpRight size={15}/></button></div></section>
+    <MentorShowcase onGetStarted={onGetStarted}/>
     <section className="public-bottom-cta"><span className="section-kicker">YOUR NEXT SKILL STARTS HERE</span><h2>Make time for <em>something new.</em></h2><button className="button-primary" onClick={onGetStarted}>Get started — it's free to join <ArrowUpRight size={16}/></button><p>No money. Just time, skills and a few credits.</p></section>
   </>
 }
