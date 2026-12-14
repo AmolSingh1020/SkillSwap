@@ -88,7 +88,7 @@ function AuthDialog({ onClose, onSuccess }) {
         <label>Password<input type="password" value={password} onChange={event => setPassword(event.target.value)} placeholder="At least 8 characters" required minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}/></label>
         {error && <div className="form-alert error"><AlertCircle size={15}/>{error}</div>}
         {message && <div className="form-alert success"><CheckCircle2 size={15}/>{message}</div>}
-        {mode === 'signup' && message && isConfirmationPending(message) && <button type="button" className="auth-resend" disabled={busy} onClick={resendConfirmation}>Resend confirmation email <ArrowUpRight size={14}/></button>}
+        {(isConfirmationPending(message) || error.toLowerCase().includes('resend the confirmation link below')) && <button type="button" className="auth-resend" disabled={busy} onClick={resendConfirmation}>Resend confirmation email <ArrowUpRight size={14}/></button>}
         <button className="button-primary auth-submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signup' ? 'Create my account' : 'Sign in'} <ArrowUpRight size={16}/></button>
       </form>
       <div className="auth-footnote"><span className="lock-icon">⌑</span> Your account and credits are private to you.</div>
