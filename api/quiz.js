@@ -49,6 +49,21 @@ export default async function handler(req, res) {
     if (action === 'ask') {
       const message = String(req.body?.message || '').trim().slice(0, 1200)
       if (!message) return res.status(400).json({ error: 'Enter a question first.' })
+      const quotaResponse = await fetch(SUPABASE_URL + '/rest/v1/rpc/consume_ai_chat_quota', {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: 'Bearer ' + accessToken,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({}),
+      })
+      if (!quotaResponse.ok) {
+        const quotaText = await quotaResponse.text()
+        let quotaMessage = 'Daily AI tutor limit reached. Try again tomorrow.'
+        try { quotaMessage = JSON.parse(quotaText)?.message || quotaMessage } catch {}
+        return res.status(429).json({ error: quotaMessage })
+      }
       const answer = await askModel([
         { role: 'system', content: 'You are SkillSwap Study Buddy, a concise, encouraging tutor for college students. Explain concepts clearly with short examples. Ask a follow-up only when necessary. Never claim a student earned credits from a chat. Keep answers useful and under 220 words.' },
         { role: 'user', content: message },
