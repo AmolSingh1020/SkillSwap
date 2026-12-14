@@ -505,133 +505,17 @@
 .leaderboard-note{margin:13px 0 0;font-size:9px;line-height:1.6;color:#909a92}
 
 
-/* Earth-like brain centre and substantial, readable knowledge orbits. */
-.ss-neural-brain{
-  width:min(61.6%,476px);
-  height:57.4%;
-  top:48%;
-  animation:ss-brain-axis 22s ease-in-out infinite;
-  transform-origin:50% 50%;
-  will-change:transform;
-}
-.ss-neural-brain img{
-  transform-origin:50% 50%;
-  backface-visibility:visible;
-}
-.ss-neural-aura{width:min(66%,460px);top:48%}
-@keyframes ss-brain-axis{
-  0%,100%{transform:translate(-50%,-50%) rotateY(-5deg) rotateZ(-.45deg)}
-  50%{transform:translate(-50%,-50%) rotateY(5deg) rotateZ(.45deg)}
-}
-.skill-orbit-system{
-  position:absolute;
-  inset:0;
-  z-index:3;
-  overflow:visible;
-  perspective:1100px;
-  pointer-events:none;
-}
-.skill-orbit{
-  position:absolute;
-  left:50%;
-  top:47%;
-  width:122%;
-  height:48%;
-  border:9px solid transparent;
-  border-radius:50%;
-  background:
-    linear-gradient(transparent,transparent) padding-box,
-    linear-gradient(135deg,rgba(246,250,246,.88),rgba(117,134,122,.84) 27%,rgba(216,226,217,.9) 52%,rgba(92,108,97,.86) 77%,rgba(236,242,236,.9)) border-box;
-  transform-style:preserve-3d;
-  transform-origin:50% 50%;
-  pointer-events:none;
-  box-shadow:
-    0 0 0 1px rgba(229,239,231,.28),
-    0 0 14px rgba(222,235,225,.28),
-    0 0 34px rgba(220,232,222,.12),
-    inset 0 0 16px rgba(235,243,236,.16);
-  will-change:transform;
-}
-.skill-orbit:before{
-  content:"";
-  position:absolute;
-  inset:3px;
-  border:1px solid rgba(241,247,241,.55);
-  border-radius:50%;
-  box-shadow:inset 0 0 7px rgba(255,255,255,.18);
-  pointer-events:none;
-}
-.skill-orbit:after{
-  content:"";
-  position:absolute;
-  inset:-4px;
-  border:1px solid rgba(220,232,222,.32);
-  border-radius:50%;
-  filter:drop-shadow(0 0 5px rgba(238,246,239,.35));
-  pointer-events:none;
-}
-.skill-orbit--code{
-  width:114.4%;
-  height:43%;
-  animation:skillOrbitCode 18s linear infinite;
-}
-.skill-orbit--language{
-  width:135.2%;
-  height:59%;
-  border-width:8px;
-  animation:skillOrbitLanguage 25s linear infinite reverse;
-}
-.skill-orbit--creative{
-  width:101.4%;
-  height:68%;
-  border-width:8px;
-  animation:skillOrbitCreative 32s linear infinite;
-}
-.skill-orbit--language{
-  background:
-    linear-gradient(transparent,transparent) padding-box,
-    linear-gradient(125deg,rgba(228,238,230,.82),rgba(102,119,108,.78) 32%,rgba(205,219,208,.86) 60%,rgba(89,105,94,.82)) border-box;
-}
-.skill-orbit--creative{
-  background:
-    linear-gradient(transparent,transparent) padding-box,
-    linear-gradient(115deg,rgba(227,235,228,.78),rgba(105,122,111,.8) 35%,rgba(214,224,215,.84) 68%,rgba(91,106,96,.8)) border-box;
-}
-.skill-orbit i{
-  position:absolute;
-  left:50%;
-  top:-7px;
-  z-index:3;
-  width:13px;
-  height:13px;
-  border-radius:50%;
-  background:radial-gradient(circle at 35% 30%,#fff 0 18%,#dfe9e1 38%,#849589 100%);
-  box-shadow:0 0 8px 3px rgba(244,249,244,.8),0 0 24px 7px rgba(213,228,216,.38);
-}
-.skill-orbit-copy{
-  position:absolute;
-  left:50%;
-  z-index:2;
-  display:block;
-  width:max-content;
-  max-width:86%;
-  overflow:hidden;
-  padding:5px 12px 4px;
-  border:1px solid rgba(226,237,228,.58);
-  border-radius:2px;
-  background:rgba(8,12,9,.94);
-  color:#f3f7f3;
-  font:700 9px/1.2 'DM Mono',monospace;
-  letter-spacing:.8px;
-  text-align:center;
-  text-overflow:clip;
-  white-space:nowrap;
-  text-shadow:0 0 9px rgba(240,248,241,.34);
-  box-shadow:0 0 12px rgba(222,236,224,.2),0 4px 12px rgba(0,0,0,.32);
-  transform:translateX(-50%);
-}
-.skill-orbit-copy--top{top:-10px}
-.skill-orbit-copy--bottom{bottom:-10px}
+/* Readable, truly rotating SkillSwap orbits + reduced central brain scale. */
+.ss-neural-brain{width:min(61.6%,476px);height:57.4%}
+.ss-neural-aura{width:min(66%,460px)}
+.skill-orbit-system{overflow:visible}
+.skill-orbit{width:122%;border-width:2px;will-change:transform}
+.skill-orbit--code{width:114.4%;animation:skillOrbitCode 18s linear infinite}
+.skill-orbit--language{width:135.2%;animation:skillOrbitLanguage 24s linear infinite}
+.skill-orbit--creative{width:101.4%;animation:skillOrbitCreative 31s linear infinite}
+.skill-orbit i{width:11px;height:11px;top:-6px;left:calc(50% - 5px);z-index:2}
+.skill-orbit:before{inset:7px;border-width:1px;opacity:.75}
+.skill-orbit:after{content:"";position:absolute;inset:0;border:2px solid transparent;border-top-color:rgba(246,249,246,.9);border-left-color:rgba(224,233,227,.28);border-radius:50%;filter:drop-shadow(0 0 7px rgba(242,247,243,.3));pointer-events:none}
 @keyframes skillOrbitCode{
   0%{transform:translate(-50%,-50%) rotateX(67deg) rotateZ(-17deg)}
   25%{transform:translate(-50%,-50%) rotateX(67deg) rotateZ(73deg)}
@@ -653,32 +537,50 @@
   75%{transform:translate(-50%,-50%) rotateX(76deg) rotateY(-22deg) rotateZ(282deg)}
   100%{transform:translate(-50%,-50%) rotateX(76deg) rotateY(-22deg) rotateZ(372deg)}
 }
+.skill-orbit-label{z-index:4;min-width:184px;padding:11px 13px;gap:6px;border-color:rgba(225,235,227,.48);background:rgba(5,8,7,.88);box-shadow:0 8px 25px rgba(0,0,0,.36),0 0 18px rgba(226,236,228,.08)}
+.skill-orbit-label span{font-size:8px;letter-spacing:1.15px;color:#c2cec5}
+.skill-orbit-label strong{font-size:11px;line-height:1.35;color:#f3f6f3}
+.skill-orbit-label--code{left:4%;top:18%}
+.skill-orbit-label--language{right:3%;top:49%}
+.skill-orbit-label--creative{left:9%;bottom:18%}
+.skill-orbit-note{font-size:10px;color:rgba(244,248,244,.82)}
+.skill-orbit-note--one{right:8%;top:17%}
+.skill-orbit-note--two{right:10%;bottom:18%;font-size:13px}
+.skill-orbit-note--three{position:absolute;left:40%;top:14%;font:9px 'DM Mono',monospace;color:rgba(229,238,230,.72);letter-spacing:.2px;white-space:nowrap;text-shadow:0 0 12px rgba(255,255,255,.18)}
+.skill-orbit-categories{font-size:8px;letter-spacing:1px;gap:11px;color:rgba(238,244,239,.82);background:rgba(5,8,7,.58);padding:9px 14px}
 @media(max-width:850px){
   .ss-neural-brain{width:65.8%;height:54.6%;top:46%}
   .ss-neural-aura{width:72%;top:46%}
-  .skill-orbit{width:126%;top:47%}
+  .skill-orbit{width:126%}
   .skill-orbit--code{width:120%}
   .skill-orbit--language{width:140%}
   .skill-orbit--creative{width:110%}
-  .skill-orbit-copy{font-size:8px;padding:4px 9px 3px;letter-spacing:.55px}
-  .skill-orbit-copy--top{top:-9px}
-  .skill-orbit-copy--bottom{bottom:-9px}
+  .skill-orbit-label{min-width:158px;padding:9px 10px}
+  .skill-orbit-label strong{font-size:9.5px}
+  .skill-orbit-note--three{left:38%;font-size:8px}
 }
 @media(max-width:640px){
   .ss-neural-brain{width:70%;height:52.5%;top:44%}
   .ss-neural-aura{width:78%;top:44%}
   .skill-orbit-system{inset:0 -2%}
-  .skill-orbit{top:45%;width:130%;height:44%;border-width:6px}
+  .skill-orbit{top:45%;width:130%;height:44%}
   .skill-orbit--code{width:122%;height:43%}
-  .skill-orbit--language{width:144%;height:55%;border-width:6px}
-  .skill-orbit--creative{width:112%;height:62%;border-width:6px}
-  .skill-orbit i{width:10px;height:10px;top:-5px}
-  .skill-orbit-copy{max-width:91%;font-size:6.2px;letter-spacing:.2px;padding:4px 6px 3px}
-  .skill-orbit-copy--top{top:-8px}
-  .skill-orbit-copy--bottom{bottom:-8px}
+  .skill-orbit--language{width:144%;height:55%}
+  .skill-orbit--creative{width:112%;height:62%}
+  .skill-orbit-label{min-width:0;max-width:48%;padding:7px 8px;gap:3px}
+  .skill-orbit-label span{font-size:6.5px;letter-spacing:.6px}
+  .skill-orbit-label strong{font-size:8px;white-space:normal}
+  .skill-orbit-label--code{left:2%;top:15%}
+  .skill-orbit-label--language{right:2%;top:57%}
+  .skill-orbit-label--creative{left:4%;bottom:17%}
+  .skill-orbit-note{font-size:7px}
+  .skill-orbit-note--one{right:4%;top:19%}
+  .skill-orbit-note--two{right:6%;bottom:18%;font-size:9px}
+  .skill-orbit-note--three{left:30%;top:12%;font-size:6.5px}
+  .skill-orbit-categories{bottom:57px;max-width:92%;gap:6px;padding:7px 8px;font-size:5.5px;letter-spacing:.45px;white-space:normal;flex-wrap:wrap;line-height:1.6}
 }
 @media(prefers-reduced-motion:reduce){
-  .skill-orbit,.ss-neural-brain{animation:none!important}
+  .skill-orbit,.skill-orbit-label,.ss-neural-brain{animation:none!important}
 }
 
 /* Booking picker: 4-by-3 compact session-time cards instead of a select menu. */
