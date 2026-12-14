@@ -4,7 +4,7 @@ import {
   ArrowLeftRight, ArrowUpRight, ArrowRight, ArrowDown, Menu, X, Sparkles,
   BookOpen, Clock3, Wallet, CalendarDays, History, LogOut, Search,
   SlidersHorizontal, Star, Plus, CheckCircle2, AlertCircle, BrainCircuit,
-  Send, Coins, ChevronDown, GraduationCap,
+  Send, Coins, ChevronDown, GraduationCap, Download, RotateCcw,
 } from 'lucide-react'
 import NeuralHero from './NeuralHero'
 import { supabase } from './lib/supabaseClient'
@@ -267,7 +267,7 @@ export default function App() {
     if (!targetId) return
     const [{data:profileData},{data:ledgerData,error}] = await Promise.all([
       supabase.from('profiles').select('id,display_name,avatar_url,is_demo').eq('id',targetId).maybeSingle(),
-      supabase.from('credit_ledger').select('id,entry_type,amount,description,created_at,booking_id,quiz_attempt_id').eq('user_id',targetId).order('created_at',{ascending:false}),
+      supabase.from('credit_ledger').select('id,entry_type,amount,description,created_at,booking_id,quiz_attempt_id,booking:bookings!credit_ledger_booking_id_fkey(booking_code,skill_offers!bookings_offer_id_fkey(title)),quiz:quiz_attempts!credit_ledger_quiz_attempt_id_fkey(topic)').eq('user_id',targetId).order('created_at',{ascending:false}),
     ])
     if (error) { showNotice(error.message,'error'); return }
     if (profileData) setProfile(profileData)
@@ -313,6 +313,47 @@ export default function App() {
   function guardPage(id) {
     if (!user) { setAuthOpen(true); return }
     navigate(id)
+  }
+
+  async function resetDemoData() {
+    const confirmed = window.confirm('Reset ALL fictional demo members, bookings, ratings, custom demo offers and wallets to their starting state? This does not delete real user accounts.')
+    if (!confirmed) return
+    setBusy(true)
+    try {
+      const {data,error} = await supabase.rpc('reset_demo_data')
+      if (error) throw error
+      setQuiz(null); setQuizAnswer(''); setQuizFeedback(null); setAiReply('')
+      await Promise.all([loadOffers(),refreshAccount(memberId),loadBookings(memberId)])
+      showNotice('Demo restored: '+data.demo_members+' members, 10 starting credits each, '+data.available_slots_next_7_days+' available slots.')
+    } catch (error) { showNotice(errorMessage(error),'error') }
+    finally { setBusy(false) }
+  }
+
+  function exportLedgerCsv() {
+    const quote = value => '"' + String(value ?? '').replace(/"/g,'""') + '"'
+    const rows = [
+      ['Date','Transaction type','Amount (credits)','Description','Booking ID','Session','Quiz topic'],
+      ...ledger.map(entry => [
+        entry.created_at,
+        entry.entry_type,
+        entry.amount,
+        entry.description,
+        entry.booking?.booking_code || '',
+        entry.booking?.skill_offers?.title || '',
+        entry.quiz?.topic || '',
+      ]),
+    ]
+    const csv = rows.map(row=>row.map(quote).join(',')).join('\\r\\n')
+    const blob = new Blob(['\\uFEFF',csv],{type:'text/csv;charset=utf-8;'})
+    const url = window.URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = 'skillswap-credit-history.csv'
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    window.URL.revokeObjectURL(url)
+    showNotice('Credit history exported as CSV.')
   }
 
   async function createOffer(form) {
@@ -471,7 +512,10 @@ export default function App() {
       {page === 'mentor' && <section className="workspace-page">
         <div className="workspace-heading">
           <div><div className="eyebrow"><span/> SHARE WHAT YOU KNOW</div><h1>Mentor <em>desk.</em></h1><p>Create your own sessions, manage weekly availability and complete bookings once their scheduled start time arrives.</p></div>
-          <button className="button-primary" onClick={()=>setCreateOpen(true)}><Plus size={16}/> Create an offer <ArrowUpRight size={15}/></button>
+          <div className="mentor-desk-actions">
+            <button className="reset-demo-button" onClick={resetDemoData} disabled={busy}><RotateCcw size={14}/> Reset demo</button>
+            <button className="button-primary" onClick={()=>setCreateOpen(true)}><Plus size={16}/> Create an offer <ArrowUpRight size={15}/></button>
+          </div>
         </div>
         <div className="mentor-desk-grid">
           <div className="mentor-desk-panel">
@@ -529,8 +573,19 @@ export default function App() {
       </section>}
 
       {page === 'history' && <section className="workspace-page">
-        <div className="workspace-heading"><div><div className="eyebrow"><span/> EVERY CREDIT HAS A STORY</div><h1>Credit <em>history.</em></h1><p>A transparent record of every credit earned, spent, and refunded.</p></div></div>
-        <div className="history-card"><div className="history-head"><span>ACTIVITY</span><span>AMOUNT</span></div>{ledger.length ? ledger.map(entry => <div className="history-row" key={entry.id}><div className="history-symbol">{entry.amount > 0 ? <ArrowDown size={15}/> : <ArrowUpRight size={15}/>}</div><div className="history-description"><strong>{entry.description || entry.entry_type}</strong><small>{entry.entry_type} · {formatDate(entry.created_at)}</small></div><strong className={entry.amount > 0 ? 'amount-positive' : 'amount-negative'}>{entry.amount > 0 ? '+' : ''}{entry.amount} CR</strong></div>) : <div className="empty-inline">Your credit activity will appear here.</div>}</div>
+        <div className="workspace-heading">
+          <div><div className="eyebrow"><span/> EVERY CREDIT HAS A STORY</div><h1>Credit <em>history.</em></h1><p>A transparent record of every credit earned, spent, and refunded, including the session behind each transaction.</p></div>
+          <button className="export-ledger-button" onClick={exportLedgerCsv} disabled={!ledger.length}><Download size={15}/> Export CSV</button>
+        </div>
+        <div className="history-card"><div className="history-head"><span>ACTIVITY / SESSION REFERENCE</span><span>AMOUNT</span></div>{ledger.length ? ledger.map(entry => <div className="history-row" key={entry.id}>
+          <div className="history-symbol">{entry.amount > 0 ? <ArrowDown size={15}/> : <ArrowUpRight size={15}/>}</div>
+          <div className="history-description"><strong>{entry.description || entry.entry_type}</strong><small>{entry.entry_type} · {formatDate(entry.created_at)}</small>
+            {entry.booking?.booking_code && <small className="history-reference">SESSION {entry.booking.booking_code} · {entry.booking.skill_offers?.title || 'Skill session'}</small>}
+            {entry.quiz?.topic && <small className="history-reference">AI CHALLENGE · {entry.quiz.topic}</small>}
+            {entry.booking_id && !entry.booking && <small className="history-reference">BOOKING REF · {entry.booking_id}</small>}
+          </div>
+          <strong className={entry.amount > 0 ? 'amount-positive' : 'amount-negative'}>{entry.amount > 0 ? '+' : ''}{entry.amount} CR</strong>
+        </div>) : <div className="empty-inline">Your credit activity will appear here.</div>}</div>
       </section>}
     </main>
     <Footer onNavigate={navigate}/>
