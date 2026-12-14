@@ -126,9 +126,13 @@ function CreateOfferDialog({ onClose, onCreate, busy }) {
     duration_minutes:'60',credit_cost:'2',slots:[toLocal(tomorrow),toLocal(nextDay)],
   })
   const set = (key,value) => setForm(prev=>({...prev,[key]:value}))
-  const addSlot = () => setForm(prev => prev.slots.length>=8 ? prev : ({
-    ...prev, slots:[...prev.slots,toLocal(new Date(Date.now()+(prev.slots.length+2)*24*60*60*1000))],
-  }))
+  const addSlot = () => setForm(prev => {
+    if (prev.slots.length>=8) return prev
+    const nextSlot = new Date()
+    nextSlot.setDate(nextSlot.getDate()+Math.min(prev.slots.length+1,6))
+    nextSlot.setHours(10+(prev.slots.length%6),0,0,0)
+    return {...prev,slots:[...prev.slots,toLocal(nextSlot)]}
+  })
   const updateSlot = (index,value) => setForm(prev=>({...prev,slots:prev.slots.map((slot,i)=>i===index?value:slot)}))
   const removeSlot = index => setForm(prev=>({...prev,slots:prev.slots.filter((_,i)=>i!==index)}))
   const min = toLocal(new Date())
