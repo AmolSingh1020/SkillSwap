@@ -25,12 +25,12 @@ export default function NeuralHero() {
     </div>
     <div className="orbit orbit-front">
       <span className="code-fragment code-c">async / await</span>
-      <span className="code-fragment code-d">return &lt;possibility /&gt;</span>
+      <span className="code-fragment code-d">return &lt;possibility /&gt;</span>\n      <span className="code-fragment code-g">0101 · CREATE · 1010</span>
       <span className="orbit-glint" />
     </div>
     <div className="orbit orbit-outer">
       <span className="code-fragment code-e">if (learn) {'{'} grow++ {'}'}</span>
-      <span className="code-fragment code-f">npm run create</span>
+      <span className="code-fragment code-f">npm run create</span>\n      <span className="code-fragment code-h">ज्ञान · KNOWLEDGE · साझा</span>
     </div>
     <div className="brain-float"><img src={brainImage} alt="Reflective silver anatomical brain" draggable="false" /></div>
     <div className="scene-caption"><span className="scene-live-dot" /> IDEAS IN MOTION <span>01 — 03</span></div>
