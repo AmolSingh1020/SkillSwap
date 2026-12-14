@@ -1,120 +1,143 @@
 import { useEffect, useRef } from 'react'
 
 // The hero is drawn from geometry at runtime. No image assets or copied screenshots.
-function foldAmount(x, y, z, phase) {
-  const longitude = Math.atan2(z, x)
-  const latitude = Math.asin(Math.max(-1, Math.min(1, y)))
-  const warpedU = longitude
-    + 0.24 * Math.sin(5 * latitude + 2.1 * longitude + phase)
-    + 0.11 * Math.sin(11 * latitude - 3.4 * longitude)
-  const warpedV = latitude
-    + 0.16 * Math.sin(4.6 * longitude + 3.2 * latitude - phase)
-    + 0.055 * Math.sin(9.2 * longitude - 5.1 * latitude)
-  const broadGyri = Math.sin(8.5 * warpedU + 1.7 * Math.sin(5.3 * warpedV + phase))
-    * Math.cos(5.8 * warpedV)
-  const crossFolds = Math.sin(12.4 * warpedV + 2.4 * Math.sin(4.8 * warpedU - phase))
-    * Math.cos(3.1 * warpedU)
-  const fineFolds = Math.sin(21 * warpedU + 7.5 * warpedV + 1.3 * Math.sin(8 * warpedV))
-    * Math.sin(11 * warpedV)
-  return 1 + 0.047 * broadGyri + 0.034 * crossFolds + 0.012 * fineFolds
-}
-function brainPoint(THREE, u, v, lift = 0) {
-  const rawX = Math.cos(v) * Math.cos(u)
-  const rawY = Math.sin(v)
-  const rawZ = Math.cos(v) * Math.sin(u)
-  const phase = rawX < 0 ? -0.72 : 0.72
-  const radius = foldAmount(rawX, rawY, rawZ, phase) + lift
+// Small deterministic 3D value-noise field. The cortex is displaced as one
+// continuous surface; no pasted image, separate blobs, or decorative tube pile.
+const fract = value => value - Math.floor(value)
+const mix = (a,b,t) => a + (b-a)*t
+const smooth = value => value*value*(3-2*value)
 
-  // The crown is wider, the lower temporal region narrows, and the back is
-  // fuller than the front. This avoids a regular oval / melon silhouette.
-  const crownBulge = 1 + 0.10 * Math.exp(-(((rawY - 0.28) / 0.42) ** 2))
-  const lowerTaper = 1 - 0.19 * Math.max(0, (-rawY - 0.12) / 0.88)
-  const sideBulges = 1 + 0.035 * Math.sin(4.6 * u + 2.2 * Math.sin(3.2 * v)) * Math.cos(2.8 * v)
-  let x = rawX * radius * 1.08 * crownBulge * lowerTaper * sideBulges
-  const y = rawY * radius * 0.86
-  let z = rawZ * radius * (0.76 - 0.035 * Math.max(0, rawY))
-  const front = Math.max(0, Math.min(1, (rawZ + 0.06) / 0.72))
-  const medialCleft = Math.exp(-((x / 0.064) ** 2)) * front
-  z -= 0.19 * medialCleft
-  x *= 1 - 0.06 * medialCleft
-  return new THREE.Vector3(x, y, z)
+function hash3(x,y,z) {
+  return fract(Math.sin(x*127.1 + y*311.7 + z*74.7) * 43758.5453123)
 }
-function addBrainSurface(THREE, parent) {
-  const geometry = new THREE.SphereGeometry(1, 192, 144)
-  const positions = geometry.attributes.position
-  for (let i = 0; i < positions.count; i += 1) {
-    const x0 = positions.getX(i)
-    const y0 = positions.getY(i)
-    const z0 = positions.getZ(i)
-    const u = Math.atan2(z0, x0)
-    const v = Math.asin(Math.max(-1, Math.min(1, y0)))
-    const point = brainPoint(THREE, u, v)
-    positions.setXYZ(i, point.x, point.y, point.z)
+
+function noise3(x,y,z) {
+  const ix=Math.floor(x), iy=Math.floor(y), iz=Math.floor(z)
+  const fx=smooth(fract(x)), fy=smooth(fract(y)), fz=smooth(fract(z))
+  const a=mix(hash3(ix,iy,iz),hash3(ix+1,iy,iz),fx)
+  const b=mix(hash3(ix,iy+1,iz),hash3(ix+1,iy+1,iz),fx)
+  const c=mix(hash3(ix,iy,iz+1),hash3(ix+1,iy,iz+1),fx)
+  const d=mix(hash3(ix,iy+1,iz+1),hash3(ix+1,iy+1,iz+1),fx)
+  return mix(mix(a,b,fy),mix(c,d,fy),fz)
+}
+
+function fbm3(x,y,z) {
+  let value=0
+  let amplitude=0.5
+  let total=0
+  for(let octave=0;octave<4;octave+=1) {
+    value += noise3(x,y,z)*amplitude
+    total += amplitude
+    x=x*2.03+17.1
+    y=y*2.03-9.2
+    z=z*2.03+4.7
+    amplitude*=0.5
   }
-  positions.needsUpdate = true
+  return value/total
+}
+
+const SULCI = [
+  [[0.13,0.76],[0.25,0.59],[0.32,0.37],[0.29,0.15],[0.38,-0.05],[0.51,-0.23],[0.61,-0.44]],
+  [[0.10,0.12],[0.24,0.09],[0.39,0.01],[0.53,-0.12],[0.69,-0.25]],
+  [[0.17,-0.36],[0.31,-0.45],[0.47,-0.54],[0.61,-0.52],[0.72,-0.43]],
+  [[0.37,0.73],[0.48,0.55],[0.53,0.36],[0.49,0.19],[0.58,0.02],[0.72,-0.12]],
+]
+
+function sulcusDistance(x,y) {
+  const ax=Math.abs(x)
+  let nearest=10
+  for(const path of SULCI) {
+    for(let index=0;index<path.length-1;index+=1) {
+      const [x1,y1]=path[index]
+      const [x2,y2]=path[index+1]
+      const dx=x2-x1, dy=y2-y1
+      const length=dx*dx+dy*dy || 1
+      const t=Math.max(0,Math.min(1,((ax-x1)*dx+(y-y1)*dy)/length))
+      const px=x1+t*dx, py=y1+t*dy
+      const distance=Math.hypot(ax-px,y-py)
+      if(distance<nearest) nearest=distance
+    }
+  }
+  return nearest
+}
+
+function brainVertex(x0,y0,z0) {
+  const longitude=Math.atan2(z0,x0)
+  const latitude=Math.asin(Math.max(-1,Math.min(1,y0)))
+  const side=x0<0?-1:1
+
+  // Human cerebrum proportions: wide at the parietal crown, fuller at the
+  // rear, gently tapered toward the frontal poles and lower temporal lobes.
+  const crown=1+0.075*Math.exp(-(((y0-0.25)/0.43)**2))
+  const frontalTaper=1-0.11*Math.max(0,z0)*Math.max(0,0.3-y0)
+  const temporalTaper=1-0.13*Math.max(0,-y0-0.05)
+  const occipitalFullness=1+0.045*Math.max(0,-z0)
+
+  let x=x0*1.08*crown*temporalTaper
+  let y=y0*0.84
+  let z=z0*0.76*frontalTaper*occipitalFullness
+
+  // Warped multi-scale folds imitate gyri and sulci as surface relief, not
+  // evenly spaced rings. The two sides are subtly different, as real brains are.
+  const warp=fbm3(x*3.8+side*2.1,y*4.1-1.7,z*4.0+0.8)
+  const nx=x*5.2+warp*1.45+side*0.7
+  const ny=y*6.1-warp*1.1
+  const nz=z*5.4+warp*1.3
+  const broad=fbm3(nx*0.72,ny*0.72,nz*0.72)
+  const middle=fbm3(nx*1.45+4.2,ny*1.45-2.3,nz*1.45+1.1)
+  const fine=noise3(nx*2.2+8.1,ny*2.2+3.7,nz*2.2-5.4)
+  const ridge=1-Math.abs(2*noise3(nx*1.1+2.4,ny*1.1-4.8,nz*1.1+6.2)-1)
+
+  const front=Math.max(0,Math.min(1,(z0+0.05)/0.72))
+  const mainSulcus=sulcusDistance(x0,y0)
+  const sulcus=Math.exp(-(mainSulcus*mainSulcus)/0.00072)*front
+  const fineSulci=Math.pow(Math.max(0,1-Math.abs(2*middle-1)),5)*front
+
+  let relief=(broad-0.5)*0.075+(ridge-0.48)*0.092+(middle-0.5)*0.027+(fine-0.5)*0.012
+  relief-=0.066*sulcus
+  relief-=0.018*fineSulci
+  const radius=1+relief
+
+  // A deep interhemispheric fissure, recessed into the same continuous shell.
+  const cleft=Math.exp(-((x/0.058)**2))*front
+  z-=0.145*cleft
+  x*=1-0.035*cleft
+
+  const shade=Math.max(0.33,Math.min(0.98,
+    0.56+ridge*0.26+broad*0.13+middle*0.055-0.24*sulcus-0.08*fineSulci
+  ))
+  return {x:x*radius,y:y*radius,z:z*radius,shade}
+}
+
+function addBrainSurface(THREE,parent) {
+  const geometry=new THREE.SphereGeometry(1,256,192)
+  const positions=geometry.attributes.position
+  const colors=[]
+  const base=new THREE.Color(0xffffff)
+  const shadeColor=new THREE.Color()
+
+  for(let index=0;index<positions.count;index+=1) {
+    const point=brainVertex(positions.getX(index),positions.getY(index),positions.getZ(index))
+    positions.setXYZ(index,point.x,point.y,point.z)
+    shadeColor.copy(base).multiplyScalar(point.shade)
+    colors.push(shadeColor.r,shadeColor.g,shadeColor.b)
+  }
+
+  positions.needsUpdate=true
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3))
   geometry.computeVertexNormals()
 
-  const material = new THREE.MeshPhysicalMaterial({
-    color: 0xc3cbc6,
-    metalness: 0.55,
-    roughness: 0.34,
-    clearcoat: 0.92,
-    clearcoatRoughness: 0.24,
-    flatShading: false,
+  const material=new THREE.MeshPhysicalMaterial({
+    color:0xffffff,
+    vertexColors:true,
+    metalness:0.32,
+    roughness:0.43,
+    clearcoat:0.72,
+    clearcoatRoughness:0.3,
+    sheen:0.18,
+    sheenColor:0xbac8c0,
   })
-  parent.add(new THREE.Mesh(geometry, material))
-
-  // Irregular short sulci are scattered over the front of each hemisphere.
-  // Their directions and lengths vary; no repeated parallel bands or watermelon stripes.
-  const grooveMaterials = [
-    new THREE.MeshStandardMaterial({ color: 0x59665e, metalness: 0.24, roughness: 0.58, transparent: true, opacity: 0.52 }),
-    new THREE.MeshStandardMaterial({ color: 0xdfe6e1, metalness: 0.42, roughness: 0.34, transparent: true, opacity: 0.28 }),
-    new THREE.MeshStandardMaterial({ color: 0x89958d, metalness: 0.32, roughness: 0.46, transparent: true, opacity: 0.38 }),
-  ]
-  const random = value => {
-    const raw = Math.sin(value * 127.1 + 311.7) * 43758.5453123
-    return raw - Math.floor(raw)
-  }
-  for (let line = 0; line < 92; line += 1) {
-    const side = line % 2
-    const seed = line * 1.731 + side * 0.91
-    const uStart = side === 0
-      ? 0.17 + random(seed + 0.4) * 1.18
-      : Math.PI - 0.17 - random(seed + 0.4) * 1.18
-    const vStart = -0.82 + random(seed + 1.7) * 1.64
-    const du = (random(seed + 3.2) - 0.5) * 0.52 * (side === 0 ? 1 : -1)
-    const dv = (random(seed + 5.8) - 0.5) * 0.72
-    const points = []
-    for (let step = 0; step <= 30; step += 1) {
-      const t = step / 30 - 0.5
-      const u = uStart + du * t + 0.07 * Math.sin(t * 8 + seed) + 0.022 * Math.sin(t * 19 + seed * 1.7)
-      const v = vStart + dv * t + 0.105 * Math.sin(t * 6.2 + seed * 0.8) + 0.035 * Math.sin(t * 15 + seed * 1.9)
-      points.push(brainPoint(THREE, u, v, 0.009))
-    }
-    const radius = line % 7 === 0 ? 0.0062 : (line % 3 === 0 ? 0.0048 : 0.0037)
-    const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 34, radius, 5, false)
-    parent.add(new THREE.Mesh(tube, grooveMaterials[line % grooveMaterials.length]))
-  }
-
-  // Short branching folds break up the longer sulci around the frontal and
-  // temporal regions and give the cortex a more anatomical, sculpted rhythm.
-  for (let branch = 0; branch < 34; branch += 1) {
-    const side = branch % 2
-    const seed = branch * 2.137
-    const uCenter = (side === 0 ? 0.48 : 2.66) + 0.75 * (0.5 + 0.5 * Math.sin(seed))
-    const vCenter = -0.7 + 1.4 * (0.5 + 0.5 * Math.sin(seed * 0.71))
-    const points = []
-    for (let step = 0; step <= 22; step += 1) {
-      const t = step / 22 - 0.5
-      const u = uCenter + t * (0.24 + 0.11 * Math.sin(seed))
-      const v = vCenter + 0.13 * Math.sin(t * 5 + seed) + t * 0.14
-      points.push(brainPoint(THREE, u, v, 0.008))
-    }
-    parent.add(new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 26, 0.0035, 4, false),
-      grooveMaterials[(branch + 1) % grooveMaterials.length],
-    ))
-  }
+  parent.add(new THREE.Mesh(geometry,material))
 }
 
 function createScene(THREE, canvas) {
@@ -301,7 +324,7 @@ export default function NeuralHero() {
   }, [])
 
   return (
-    <div className="neural-scene" aria-label="Two sculpted silver brain hemispheres connected by fine neural filaments">
+    <div className="neural-scene" aria-label="A single anatomically inspired brain sculpture with detailed cortical folds and fine neural filaments">
       <canvas ref={canvasRef} className="neural-canvas" aria-hidden="true" />
       <div className="scene-caption">
         <span className="scene-live-dot" />
