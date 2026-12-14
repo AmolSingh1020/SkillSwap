@@ -335,7 +335,7 @@ export default function App() {
       const {data,error} = await supabase.rpc('reset_demo_data')
       if (error) throw error
       setQuiz(null); setQuizAnswer(''); setQuizFeedback(null); setAiReply('')
-      await Promise.all([loadOffers(),refreshAccount(memberId),loadBookings(memberId)])
+      await Promise.all([loadOffers(),refreshAccount(memberId),loadBookings(memberId),loadLeaderboard()])
       showNotice('Demo restored: '+data.demo_members+' members, 10 starting credits each, '+data.available_slots_next_7_days+' available slots.')
     } catch (error) { showNotice(errorMessage(error),'error') }
     finally { setBusy(false) }
@@ -364,7 +364,7 @@ export default function App() {
     document.body.appendChild(anchor)
     anchor.click()
     anchor.remove()
-    window.URL.revokeObjectURL(url)
+    window.setTimeout(()=>window.URL.revokeObjectURL(url),1000)
     showNotice('Credit history exported as CSV.')
   }
 
@@ -418,7 +418,7 @@ export default function App() {
     try {
       const {error} = await supabase.rpc('demo_complete_session',{p_member_id:memberId,p_booking_id:bookingId})
       if (error) throw error
-      await Promise.all([loadBookings(memberId),refreshAccount(memberId)])
+      await Promise.all([loadBookings(memberId),refreshAccount(memberId),loadLeaderboard()])
       showNotice('Session completed. '+name+' earned the session credits.')
     } catch (error) { showNotice(errorMessage(error),'error') }
     finally { setBusy(false) }
