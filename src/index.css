@@ -492,3 +492,14 @@
   .ss-neural-aura{width:100%;top:44%}
 }
 @media(prefers-reduced-motion:reduce){.ss-neural-brain{animation:none!important}}
+
+.mentor-leaderboard-panel{grid-column:1/-1}
+.mentor-leaderboard-list{display:flex;flex-direction:column}
+.mentor-leaderboard-row{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #e9ece9}
+.mentor-leaderboard-row:last-child{border-bottom:0}
+.mentor-rank{font:10px 'DM Mono';color:#929b94}
+.mentor-leaderboard-name{display:flex;flex-direction:column;gap:4px;color:#303a33;font-size:11px;font-weight:700}
+.mentor-leaderboard-name small{font:8px 'DM Mono';color:#8f9a91}
+.mentor-leaderboard-row>strong{color:#435247;font:11px 'DM Mono'}
+.mentor-leaderboard-row>strong small{font-size:8px;color:#929b94}
+.leaderboard-note{margin:13px 0 0;font-size:9px;line-height:1.6;color:#909a92}
