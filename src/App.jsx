@@ -9,12 +9,15 @@ import {
 import NeuralHero from './NeuralHero'
 import { supabase } from './lib/supabaseClient'
 
-const PUBLIC_NAV = [{ id: 'home', label: 'Home' }, { id: 'how', label: 'How it works' }, { id: 'about', label: 'Our idea' }]
-const MEMBER_NAV = [
+const PUBLIC_NAV = [
+  { id: 'home', label: 'Home' },
   { id: 'marketplace', label: 'Marketplace', icon: BookOpen },
+  { id: 'mentor', label: 'Mentor Desk', icon: GraduationCap },
   { id: 'credits', label: 'My credits', icon: Wallet },
   { id: 'sessions', label: 'Sessions', icon: CalendarDays },
   { id: 'history', label: 'Credit history', icon: History },
+  { id: 'how', label: 'How it works' },
+  { id: 'about', label: 'Our idea' },
 ]
 const CATEGORIES = ['Design', 'Development', 'Languages', 'Creative', 'Business', 'Music', 'Academics', 'Other']
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced']
@@ -156,6 +159,8 @@ function RateDialog({ onClose, onRate, busy }) {
 export default function App() {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
+  const [demoMembers, setDemoMembers] = useState([])
+  const [selectedDemoId, setSelectedDemoId] = useState(() => { try { return localStorage.getItem('skillswap-demo-member') || '' } catch { return '' } })
   const [balance, setBalance] = useState(0)
   const [ledger, setLedger] = useState([])
   const [offers, setOffers] = useState([])
@@ -173,6 +178,7 @@ export default function App() {
   const [category, setCategory] = useState('All')
   const [level, setLevel] = useState('All')
   const [sortBy, setSortBy] = useState('rating')
+  const [subject, setSubject] = useState('All')
   const [quizTopic, setQuizTopic] = useState('JavaScript')
   const [quiz, setQuiz] = useState(null)
   const [quizAnswer, setQuizAnswer] = useState('')
@@ -182,7 +188,9 @@ export default function App() {
   const [aiBusy, setAiBusy] = useState(false)
 
   const user = session?.user || null
-  const name = profile?.display_name || user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Member'
+  const memberId = selectedDemoId || user?.id || ''
+  const selectedMember = demoMembers.find(member => member.id === memberId) || profile
+  const name = selectedMember?.display_name || profile?.display_name || user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Demo Member'
 
   useEffect(() => {
     let alive = true
@@ -192,51 +200,73 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (!user) {
-      setProfile(null); setBalance(0); setLedger([]); setBookings([])
-      if (['marketplace', 'credits', 'sessions', 'history'].includes(page)) setPage('home')
-      return
-    }
-    refreshAccount()
-  }, [user?.id])
+    let alive = true
+    supabase.from('profiles').select('id,display_name,avatar_url,is_demo').eq('is_demo',true).order('display_name')
+      .then(({data,error}) => {
+        if (!alive) return
+        if (error) { showNotice(error.message,'error'); return }
+        const rows = data || []
+        setDemoMembers(rows)
+        setSelectedDemoId(current => {
+          const next = current && rows.some(row => row.id === current) ? current : (rows[0]?.id || '')
+          try { if (next) localStorage.setItem('skillswap-demo-member',next) } catch {}
+          return next
+        })
+      })
+    return () => { alive = false }
+  }, [])
 
-  useEffect(() => { if (user && page === 'marketplace') loadOffers() }, [user?.id, page])
-  useEffect(() => { if (user && page === 'sessions') loadBookings() }, [user?.id, page])
+  useEffect(() => {
+    if (!memberId) return
+    refreshAccount(memberId)
+    loadBookings(memberId)
+  }, [memberId])
+
+  useEffect(() => { loadOffers() }, [])
 
   const filteredOffers = useMemo(() => offers.filter(offer => {
     const query = search.trim().toLowerCase()
     const mentor = offer.profiles?.display_name || ''
-    const matchesQuery = !query || (offer.title + ' ' + (offer.description || '') + ' ' + mentor).toLowerCase().includes(query)
-    return matchesQuery && (category === 'All' || offer.category === category) && (level === 'All' || offer.level === level)
-  }).sort((a,b) => sortBy === 'cost' ? a.credit_cost - b.credit_cost : Number(b.average_rating || 0) - Number(a.average_rating || 0)), [offers, search, category, level, sortBy])
+    const matchesQuery = !query || (offer.title + ' ' + (offer.subject || '') + ' ' + (offer.description || '') + ' ' + mentor).toLowerCase().includes(query)
+    return matchesQuery && (subject === 'All' || offer.subject === subject) && (category === 'All' || offer.category === category) && (level === 'All' || offer.level === level)
+  }).sort((a,b) => sortBy === 'cost' ? a.credit_cost - b.credit_cost : Number(b.average_rating || 0) - Number(a.average_rating || 0)), [offers, search, subject, category, level, sortBy])
 
-  async function refreshAccount() {
-    if (!user) return
-    const [{ data: profileData }, { data: ledgerData }] = await Promise.all([
-      supabase.from('profiles').select('id,display_name,avatar_url').eq('id', user.id).maybeSingle(),
-      supabase.from('credit_ledger').select('id,entry_type,amount,description,created_at,booking_id,quiz_attempt_id').eq('user_id', user.id).order('created_at', { ascending: false }),
+  async function refreshAccount(targetId = memberId) {
+    if (!targetId) return
+    const [{data:profileData},{data:ledgerData,error}] = await Promise.all([
+      supabase.from('profiles').select('id,display_name,avatar_url,is_demo').eq('id',targetId).maybeSingle(),
+      supabase.from('credit_ledger').select('id,entry_type,amount,description,created_at,booking_id,quiz_attempt_id').eq('user_id',targetId).order('created_at',{ascending:false}),
     ])
+    if (error) { showNotice(error.message,'error'); return }
     if (profileData) setProfile(profileData)
     const entries = ledgerData || []
     setLedger(entries)
-    setBalance(entries.reduce((sum, entry) => sum + Number(entry.amount || 0), 0))
+    setBalance(entries.reduce((sum,entry) => sum + Number(entry.amount || 0),0))
   }
 
   async function loadOffers() {
-    const { data, error } = await supabase.from('skill_offers').select('id,mentor_id,title,description,category,level,duration_minutes,credit_cost,average_rating,rating_count,profiles!skill_offers_mentor_id_fkey(display_name,avatar_url)').eq('is_active', true).order('created_at', { ascending: false })
-    if (error) { showNotice(error.message, 'error'); return }
+    const {data,error} = await supabase.from('skill_offers')
+      .select('id,mentor_id,title,subject,description,category,level,duration_minutes,credit_cost,average_rating,rating_count,profiles!skill_offers_mentor_id_fkey(display_name,avatar_url,is_demo)')
+      .eq('is_active',true).order('created_at',{ascending:false})
+    if (error) { showNotice(error.message,'error'); return }
     const ids = (data || []).map(offer => offer.id)
     let slotRows = []
     if (ids.length) {
-      const { data: slots, error: slotError } = await supabase.from('offer_slots').select('id,offer_id,starts_at').in('offer_id', ids).eq('is_booked', false).gte('starts_at', new Date().toISOString()).lte('starts_at', new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()).order('starts_at')
+      const {data:slots,error:slotError} = await supabase.from('offer_slots')
+        .select('id,offer_id,starts_at,is_booked').in('offer_id',ids).eq('is_booked',false)
+        .gte('starts_at',new Date().toISOString())
+        .lte('starts_at',new Date(Date.now()+7*24*60*60*1000).toISOString()).order('starts_at')
       if (!slotError) slotRows = slots || []
     }
-    setOffers((data || []).map(offer => ({ ...offer, available_slots: slotRows.filter(slot => slot.offer_id === offer.id) })))
+    setOffers((data || []).map(offer => ({...offer,available_slots:slotRows.filter(slot=>slot.offer_id===offer.id)})))
   }
 
-  async function loadBookings() {
-    const { data, error } = await supabase.from('bookings').select('id,booking_code,learner_id,mentor_id,offer_id,slot_id,starts_at,credits,status,created_at,completed_at,skill_offers(title,category,duration_minutes),profiles!bookings_mentor_id_fkey(display_name),reviews!reviews_booking_id_fkey(id)').or('learner_id.eq.' + user.id + ',mentor_id.eq.' + user.id).order('starts_at', { ascending: true })
-    if (error) { showNotice(error.message, 'error'); return }
+  async function loadBookings(targetId = memberId) {
+    if (!targetId) return
+    const {data,error} = await supabase.from('bookings')
+      .select('id,booking_code,learner_id,mentor_id,offer_id,slot_id,starts_at,credits,status,created_at,completed_at,skill_offers(title,subject,category,duration_minutes),learner:profiles!bookings_learner_id_fkey(display_name),mentor:profiles!bookings_mentor_id_fkey(display_name),reviews!reviews_booking_id_fkey(id)')
+      .or('learner_id.eq.'+targetId+',mentor_id.eq.'+targetId).order('starts_at',{ascending:true})
+    if (error) { showNotice(error.message,'error'); return }
     setBookings(data || [])
   }
 
