@@ -10,87 +10,102 @@ function foldAmount(x, y, z, phase) {
     + 0.009 * Math.cos(29 * longitude - 5 * latitude + phase) * Math.cos(17 * latitude)
 }
 
-function surfacePoint(THREE, u, v, phase, lift = 0) {
-  const x = Math.cos(v) * Math.cos(u)
-  const y = Math.sin(v)
-  const z = Math.cos(v) * Math.sin(u)
-  const radius = foldAmount(x, y, z, phase) + lift
-  return new THREE.Vector3(x * radius * 0.67, y * radius * 0.86, z * radius * 0.68)
+function brainPoint(THREE, u, v, lift = 0) {
+  const rawX = Math.cos(v) * Math.cos(u)
+  const rawY = Math.sin(v)
+  const rawZ = Math.cos(v) * Math.sin(u)
+  const phase = rawX < 0 ? -0.72 : 0.72
+  const radius = foldAmount(rawX, rawY, rawZ, phase) + lift
+
+  // One connected cerebral shell: the medial groove is sculpted into the front
+  // surface, rather than separating the two hemispheres into round objects.
+  const taper = 1 - 0.085 * rawY * rawY
+  let x = rawX * radius * 1.12 * taper
+  const y = rawY * radius * 0.84
+  let z = rawZ * radius * 0.78
+  const front = Math.max(0, Math.min(1, (rawZ + 0.08) / 0.78))
+  const medialCleft = Math.exp(-((x / 0.09) ** 2)) * front
+  z -= 0.115 * medialCleft
+  x *= 1 - 0.035 * medialCleft
+  return new THREE.Vector3(x, y, z)
 }
 
-function addHemisphere(THREE, parent, side) {
-  const phase = side * 0.8
-  const hemisphere = new THREE.Group()
-  hemisphere.position.x = side * 0.69
-  hemisphere.rotation.y = side * -0.045
-  hemisphere.rotation.z = side * 0.018
-
-  const geometry = new THREE.SphereGeometry(1, 144, 112)
-  const position = geometry.attributes.position
-  for (let i = 0; i < position.count; i += 1) {
-    const x = position.getX(i)
-    const y = position.getY(i)
-    const z = position.getZ(i)
-    const radius = foldAmount(x, y, z, phase)
-    position.setXYZ(i, x * radius * 0.67, y * radius * 0.86, z * radius * 0.68)
+function addBrainSurface(THREE, parent) {
+  const geometry = new THREE.SphereGeometry(1, 192, 144)
+  const positions = geometry.attributes.position
+  for (let i = 0; i < positions.count; i += 1) {
+    const x0 = positions.getX(i)
+    const y0 = positions.getY(i)
+    const z0 = positions.getZ(i)
+    const u = Math.atan2(z0, x0)
+    const v = Math.asin(Math.max(-1, Math.min(1, y0)))
+    const point = brainPoint(THREE, u, v)
+    positions.setXYZ(i, point.x, point.y, point.z)
   }
-  position.needsUpdate = true
+  positions.needsUpdate = true
   geometry.computeVertexNormals()
 
   const material = new THREE.MeshPhysicalMaterial({
-    color: 0xbcc5c1,
-    metalness: 0.66,
-    roughness: 0.3,
-    clearcoat: 0.9,
-    clearcoatRoughness: 0.22,
+    color: 0xc3cbc6,
+    metalness: 0.55,
+    roughness: 0.34,
+    clearcoat: 0.92,
+    clearcoatRoughness: 0.24,
     flatShading: false,
   })
-  const body = new THREE.Mesh(geometry, material)
-  hemisphere.add(body)
+  parent.add(new THREE.Mesh(geometry, material))
 
-  // Curved grooves sit directly on the sculpted surface and create the folded cortex.
-  for (let row = 0; row < 23; row += 1) {
-    const points = []
-    const phaseOffset = row * 0.61 + phase
-    for (let step = 0; step <= 68; step += 1) {
-      const t = step / 68
-      const u = side < 0 ? 0.08 + t * 2.92 : Math.PI - 0.08 - t * 2.92
-      const v = -0.98 + row * 0.087
-        + 0.16 * Math.sin(t * 10.5 + phaseOffset)
-        + 0.055 * Math.sin(t * 22 + phaseOffset * 1.7)
-      points.push(surfacePoint(THREE, u, v, phase, 0.006))
+  // Dense, irregular sulci travel over both sides of the same cortical surface.
+  // Their spacing and direction vary so they read as folds, not latitude stripes.
+  const grooveMaterials = [
+    new THREE.MeshStandardMaterial({ color: 0xe1e7e3, metalness: 0.38, roughness: 0.38, transparent: true, opacity: 0.52 }),
+    new THREE.MeshStandardMaterial({ color: 0x58635d, metalness: 0.2, roughness: 0.52, transparent: true, opacity: 0.48 }),
+    new THREE.MeshStandardMaterial({ color: 0xf1f4f2, metalness: 0.44, roughness: 0.32, transparent: true, opacity: 0.34 }),
+  ]
+  for (let side = 0; side < 2; side += 1) {
+    const uBase = side === 0 ? 0.1 : Math.PI + 0.1
+    for (let line = 0; line < 26; line += 1) {
+      const seed = line * 1.713 + side * 0.91
+      const vBase = -0.87 + (line / 25) * 1.74
+      const uLength = 0.72 + 0.44 * (0.5 + 0.5 * Math.sin(seed * 1.31))
+      const uStart = uBase + 0.04 * Math.sin(seed * 2.3)
+      const points = []
+      for (let step = 0; step <= 52; step += 1) {
+        const t = step / 52
+        const u = uStart + uLength * t
+          + 0.055 * Math.sin(t * 8.5 + seed)
+          + 0.018 * Math.sin(t * 21 + seed * 1.7)
+        const v = vBase
+          + 0.105 * Math.sin(t * 6.4 + seed * 0.8)
+          + 0.035 * Math.sin(t * 17 + seed * 1.9)
+        points.push(brainPoint(THREE, u, v, 0.006))
+      }
+      const curve = new THREE.CatmullRomCurve3(points)
+      const radius = line % 5 === 0 ? 0.007 : (line % 2 === 0 ? 0.0048 : 0.0036)
+      const tube = new THREE.TubeGeometry(curve, 56, radius, 5, false)
+      parent.add(new THREE.Mesh(tube, grooveMaterials[line % grooveMaterials.length]))
     }
-    const curve = new THREE.CatmullRomCurve3(points)
-    const grooveGeometry = new THREE.TubeGeometry(curve, 72, row % 4 === 0 ? 0.006 : 0.0038, 5, false)
-    const grooveMaterial = new THREE.MeshStandardMaterial({
-      color: row % 4 === 0 ? 0xe2e8e5 : 0x65716b,
-      metalness: 0.35,
-      roughness: 0.43,
-      transparent: true,
-      opacity: row % 4 === 0 ? 0.42 : 0.58,
-    })
-    hemisphere.add(new THREE.Mesh(grooveGeometry, grooveMaterial))
   }
 
-  // A few short secondary folds make the surface read as organic rather than striped.
-  for (let line = 0; line < 12; line += 1) {
+  // Short branching folds break up the longer sulci around the frontal and
+  // temporal regions and give the cortex a more anatomical, sculpted rhythm.
+  for (let branch = 0; branch < 34; branch += 1) {
+    const side = branch % 2
+    const seed = branch * 2.137
+    const uCenter = (side === 0 ? 0.48 : 2.66) + 0.75 * (0.5 + 0.5 * Math.sin(seed))
+    const vCenter = -0.7 + 1.4 * (0.5 + 0.5 * Math.sin(seed * 0.71))
     const points = []
-    const uStart = (side < 0 ? 0.22 : Math.PI - 0.22) + line * 0.19 * (side < 0 ? 1 : -1)
-    for (let step = 0; step <= 34; step += 1) {
-      const t = step / 34
-      const u = uStart + (side < 0 ? 1 : -1) * (0.32 + 0.18 * Math.sin(line)) * t
-      const v = -0.58 + line * 0.095 + 0.10 * Math.sin(t * 8 + line)
-      points.push(surfacePoint(THREE, u, v, phase, 0.008))
+    for (let step = 0; step <= 22; step += 1) {
+      const t = step / 22 - 0.5
+      const u = uCenter + t * (0.24 + 0.11 * Math.sin(seed))
+      const v = vCenter + 0.13 * Math.sin(t * 5 + seed) + t * 0.14
+      points.push(brainPoint(THREE, u, v, 0.008))
     }
-    const curve = new THREE.CatmullRomCurve3(points)
-    hemisphere.add(new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 38, 0.004, 4, false),
-      new THREE.MeshStandardMaterial({ color: 0xe4e9e6, metalness: 0.32, roughness: 0.36, transparent: true, opacity: 0.3 }),
+    parent.add(new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 26, 0.0035, 4, false),
+      grooveMaterials[(branch + 1) % grooveMaterials.length],
     ))
   }
-
-  parent.add(hemisphere)
-  return hemisphere
 }
 
 function createScene(THREE, canvas) {
@@ -117,8 +132,7 @@ function createScene(THREE, canvas) {
 
   const brain = new THREE.Group()
   scene.add(brain)
-  addHemisphere(THREE, brain, -1)
-  addHemisphere(THREE, brain, 1)
+  addBrainSurface(THREE, brain)
 
   // Delicate neural filaments meet across the midline, with travelling light points.
   const filaments = []
@@ -152,9 +166,10 @@ function createScene(THREE, canvas) {
 
   // A narrow dark fissure separates the paired hemispheres.
   const fissurePoints = []
-  for (let index = 0; index <= 24; index += 1) {
-    const t = index / 24
-    fissurePoints.push(new THREE.Vector3(0, -0.79 + t * 1.58, 0.67 + 0.025 * Math.sin(t * Math.PI)))
+  for (let index = 0; index <= 32; index += 1) {
+    const t = index / 32
+    const y = -0.81 + t * 1.62
+    fissurePoints.push(new THREE.Vector3(0, y, 0.66 - 0.095 * (1 - (y / 0.81) ** 2)))
   }
   const fissure = new THREE.CatmullRomCurve3(fissurePoints)
   brain.add(new THREE.Mesh(
