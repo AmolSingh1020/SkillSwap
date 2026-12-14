@@ -286,62 +286,68 @@ export default function App() {
   async function createOffer(form) {
     setBusy(true)
     try {
-      const startsAt = new Date(form.starts_at)
-      if (Number.isNaN(startsAt.getTime()) || startsAt <= new Date()) throw new Error('Choose a future time slot.')
-      const { data: offer, error } = await supabase.from('skill_offers').insert({
-        mentor_id: user.id, title: form.title.trim(), description: form.description.trim(),
-        category: form.category, level: form.level, duration_minutes: Number(form.duration_minutes),
-        credit_cost: Number(form.credit_cost), is_active: true,
-      }).select('id').single()
+      const starts = form.slots.map(value => new Date(value))
+      if (!form.subject.trim()) throw new Error('Enter a subject for this offer.')
+      if (!starts.length || starts.some(value => Number.isNaN(value.getTime()) || value <= new Date() || value > new Date(Date.now() + 7*24*60*60*1000))) {
+        throw new Error('Add at least one valid time slot within the next 7 days.')
+      }
+      const {data:offerId,error} = await supabase.rpc('demo_create_offer', {
+        p_member_id:memberId, p_title:form.title.trim(), p_subject:form.subject.trim(),
+        p_description:form.description.trim(), p_category:form.category, p_level:form.level,
+        p_duration_minutes:Number(form.duration_minutes), p_credit_cost:Number(form.credit_cost),
+        p_slots:starts.map(value=>value.toISOString()),
+      })
       if (error) throw error
-      const { error: slotError } = await supabase.from('offer_slots').insert({ offer_id: offer.id, starts_at: startsAt.toISOString() })
-      if (slotError) { await supabase.from('skill_offers').delete().eq('id', offer.id); throw slotError }
-      setCreateOpen(false); await loadOffers(); showNotice('Your skill offer is live.')
-    } catch (error) { showNotice(errorMessage(error), 'error') }
+      setCreateOpen(false)
+      await Promise.all([loadOffers(),refreshAccount(memberId)])
+      showNotice('Your offer is published with '+starts.length+' available slots.')
+    } catch (error) { showNotice(errorMessage(error),'error') }
     finally { setBusy(false) }
   }
 
   async function bookSession(slotId) {
     setBusy(true)
     try {
-      const { data, error } = await supabase.rpc('book_session', { p_slot_id: slotId })
+      const {data,error} = await supabase.rpc('demo_book_session',{p_member_id:memberId,p_slot_id:slotId})
       if (error) throw error
-      setBookingOffer(null); await Promise.all([refreshAccount(), loadOffers()])
-      showNotice('Session booked. Your booking ID is ' + (data?.booking_code || 'ready') + '.')
-    } catch (error) { showNotice(errorMessage(error), 'error') }
+      setBookingOffer(null)
+      await Promise.all([refreshAccount(memberId),loadOffers(),loadBookings(memberId)])
+      showNotice('Session booked. Booking ID: '+(data?.booking_code||'created')+'.')
+    } catch (error) { showNotice(errorMessage(error),'error') }
     finally { setBusy(false) }
   }
 
   async function cancelBooking(bookingId) {
     setBusy(true)
     try {
-      const { data, error } = await supabase.rpc('cancel_session', { p_booking_id: bookingId })
+      const {data,error} = await supabase.rpc('demo_cancel_session',{p_member_id:memberId,p_booking_id:bookingId})
       if (error) throw error
-      await Promise.all([loadBookings(), refreshAccount(), loadOffers()])
-      showNotice('Session cancelled. ' + (data?.refund_amount ?? 0) + ' credits refunded.')
-    } catch (error) { showNotice(errorMessage(error), 'error') }
+      await Promise.all([loadBookings(memberId),refreshAccount(memberId),loadOffers()])
+      showNotice('Session cancelled. '+(data?.refund_amount??0)+' credits refunded.')
+    } catch (error) { showNotice(errorMessage(error),'error') }
     finally { setBusy(false) }
   }
 
   async function completeBooking(bookingId) {
     setBusy(true)
     try {
-      const { error } = await supabase.rpc('complete_session', { p_booking_id: bookingId })
+      const {error} = await supabase.rpc('demo_complete_session',{p_member_id:memberId,p_booking_id:bookingId})
       if (error) throw error
-      await Promise.all([loadBookings(), refreshAccount()])
-      showNotice('Session marked complete. Credits have been transferred to your wallet.')
-    } catch (error) { showNotice(errorMessage(error), 'error') }
+      await Promise.all([loadBookings(memberId),refreshAccount(memberId)])
+      showNotice('Session completed. '+name+' earned the session credits.')
+    } catch (error) { showNotice(errorMessage(error),'error') }
     finally { setBusy(false) }
   }
 
-  async function submitRating(rating, review) {
+  async function submitRating(rating,review) {
     setBusy(true)
     try {
-      const { error } = await supabase.rpc('rate_session', { p_booking_id: ratingBooking.id, p_rating: rating, p_review: review })
+      const {error} = await supabase.rpc('demo_rate_session',{p_member_id:memberId,p_booking_id:ratingBooking.id,p_rating:rating,p_review:review})
       if (error) throw error
-      setRatingBooking(null); await loadBookings(); await loadOffers()
+      setRatingBooking(null)
+      await Promise.all([loadBookings(memberId),loadOffers()])
       showNotice('Thanks! Your rating has been published.')
-    } catch (error) { showNotice(errorMessage(error), 'error') }
+    } catch (error) { showNotice(errorMessage(error),'error') }
     finally { setBusy(false) }
   }
 
@@ -349,7 +355,7 @@ export default function App() {
     setQuiz(null); setQuizAnswer(''); setQuizFeedback(null); setBusy(true)
     try {
       const { data: { session: currentSession } } = await supabase.auth.getSession()
-      const response = await fetch('/api/quiz', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (currentSession?.access_token || '') }, body: JSON.stringify({ action: 'generate', topic: quizTopic }) })
+      const response = await fetch('/api/quiz', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (currentSession?.access_token || '') }, body: JSON.stringify({ action: 'generate', topic: quizTopic, demoMemberId:memberId }) })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'Could not generate a question.')
       setQuiz(result)
@@ -361,9 +367,9 @@ export default function App() {
     if (!quiz || !quizAnswer) return
     setBusy(true)
     try {
-      const { data, error } = await supabase.rpc('submit_quiz_answer', { p_attempt_id: quiz.attemptId, p_answer: quizAnswer })
+      const { data, error } = await supabase.rpc('submit_demo_quiz_answer', { p_member_id:memberId, p_attempt_id:quiz.attemptId, p_answer:quizAnswer })
       if (error) throw error
-      setQuizFeedback(data); await refreshAccount()
+      setQuizFeedback(data); await refreshAccount(memberId)
     } catch (error) { showNotice(errorMessage(error), 'error') }
     finally { setBusy(false) }
   }
@@ -374,7 +380,7 @@ export default function App() {
     setAiBusy(true); setAiReply('')
     try {
       const { data: { session: currentSession } } = await supabase.auth.getSession()
-      const response = await fetch('/api/quiz', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (currentSession?.access_token || '') }, body: JSON.stringify({ action: 'ask', message: aiPrompt.trim() }) })
+      const response = await fetch('/api/quiz', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (currentSession?.access_token || '') }, body: JSON.stringify({ action: 'ask', message: aiPrompt.trim(), demoMemberId:memberId }) })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'The AI tutor is unavailable right now.')
       setAiReply(result.answer); setAiPrompt('')
