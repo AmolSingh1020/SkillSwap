@@ -324,8 +324,30 @@ export default function NeuralHero() {
   }, [])
 
   return (
-    <div className="neural-scene" aria-label="A single anatomically inspired brain sculpture with detailed cortical folds and fine neural filaments">
+    <div className="neural-scene" aria-label="An animated brain surrounded by orbiting SkillSwap themes: code, languages, creativity and music">
       <canvas ref={canvasRef} className="neural-canvas" aria-hidden="true" />
+
+      <div className="skill-orbit-system" aria-hidden="true">
+        <div className="skill-orbit skill-orbit--code"><i /></div>
+        <div className="skill-orbit skill-orbit--language"><i /></div>
+        <div className="skill-orbit skill-orbit--creative"><i /></div>
+
+        <div className="skill-orbit-label skill-orbit-label--code">
+          <span>01 / BUILD</span><strong>React · Python · JS</strong>
+        </div>
+        <div className="skill-orbit-label skill-orbit-label--language">
+          <span>02 / COMMUNICATE</span><strong>English · Languages</strong>
+        </div>
+        <div className="skill-orbit-label skill-orbit-label--creative">
+          <span>03 / CREATE</span><strong>Music · Design · Ideas</strong>
+        </div>
+        <div className="skill-orbit-note skill-orbit-note--one">const knowledge = shared;</div>
+        <div className="skill-orbit-note skill-orbit-note--two">♪ ♫ ♩ &nbsp; keep creating</div>
+        <div className="skill-orbit-categories">
+          <span>DESIGN</span><b>·</b><span>DEVELOPMENT</span><b>·</b><span>LANGUAGES</span><b>·</b><span>CREATIVE</span><b>·</b><span>BUSINESS</span><b>·</b><span>MUSIC</span><b>·</b><span>ACADEMICS</span>
+        </div>
+      </div>
+
       <div className="scene-caption">
         <span className="scene-live-dot" />
         KNOWLEDGE IN MOTION
