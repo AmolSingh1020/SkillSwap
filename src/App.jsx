@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import NeuralHero from './NeuralHero'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowDown, ArrowLeftRight, ArrowUpRight, ArrowRight, Menu, X, Sparkles, Clock3, CircleArrowUpRight } from 'lucide-react'
 
@@ -30,11 +31,7 @@ export default function App() {
 
     <main id="top">
       <section className="hero">
-        <div className="hero-art">
-          <img src="https://framerusercontent.com/images/kGRbiaJNcFMBFpQzv3ZH0Cv4E0.jpeg?height=4080&width=7280" alt="Sculptural silver brain with intricate reflective folds against a charcoal background"/>
-          <div className="art-topline"><span>THE CURRENCY OF CURIOSITY</span><span>EST. 2026</span></div>
-          <div className="art-bottomline"><span className="art-dot"/> IDEAS IN CIRCULATION <span className="art-count">01 — 03</span></div>
-        </div>
+        <NeuralHero />
         <div className="hero-side">
           <div className="hero-intro">
             <div className="eyebrow"><span/> A COMMUNITY BUILT ON SHARING</div>
