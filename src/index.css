@@ -688,3 +688,32 @@
   .ss-chat-bubble--lower{left:1%;bottom:8%}
 }
 @media(prefers-reduced-motion:reduce){.ss-chat-bubble{animation:none!important}}
+
+
+/* Final polish: anatomical brain clarity, clean plain rings, and balanced chat cards. */
+.ss-simple-brain{width:min(58%,450px);height:66%;z-index:3}
+.ss-simple-brain img{
+  filter:grayscale(1) brightness(1.17) contrast(1.24) saturate(.2)
+    drop-shadow(0 22px 34px rgba(0,0,0,.42));
+}
+.ss-simple-orbits{z-index:2}
+.ss-simple-orbit{border-width:2.5px;box-shadow:0 0 14px rgba(230,239,232,.18),inset 0 0 7px rgba(230,239,232,.07)}
+.ss-simple-orbit--one{width:92%;height:35%;border-color:rgba(245,248,245,.88)}
+.ss-simple-orbit--two{width:106%;height:45%;border-color:rgba(215,226,218,.74)}
+.ss-simple-orbit--three{width:80%;height:56%;border-color:rgba(231,239,233,.64)}
+.ss-chat-bubble{border-color:rgba(235,241,236,.34);background:linear-gradient(145deg,rgba(43,49,48,.94),rgba(15,18,18,.9));box-shadow:0 14px 34px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.12)}
+.ss-chat-bubble--left{left:3%;top:16%}
+.ss-chat-bubble--right{right:3%;top:53%}
+.ss-chat-bubble--lower{left:8%;bottom:12%}
+@media(max-width:850px){
+ .ss-simple-brain{width:63%;height:60%}
+ .ss-chat-bubble--left{left:1%;top:13%}
+ .ss-chat-bubble--right{right:1%;top:57%}
+ .ss-chat-bubble--lower{left:2%;bottom:9%}
+}
+@media(max-width:640px){
+ .ss-simple-brain{width:69%;height:56%}
+ .ss-chat-bubble--left{left:0;top:9%}
+ .ss-chat-bubble--right{right:0;top:60%}
+ .ss-chat-bubble--lower{left:0;bottom:7%}
+}
