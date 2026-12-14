@@ -13,7 +13,7 @@ async function getUser(accessToken) {
 }
 
 async function askModel(req, messages, responseFormat = null) {
-  const gatewayToken = req.headers['x-vercel-oidc-token'] || process.env.AI_GATEWAY_API_KEY
+  const gatewayToken = req.headers['x-vercel-oidc-token'] || process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN
   if (!gatewayToken) throw new Error('The AI service is not configured for this deployment yet.')
   const response = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
     method: 'POST',
