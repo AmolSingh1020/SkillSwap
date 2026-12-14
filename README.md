@@ -47,7 +47,7 @@ AI-generated questions are signed server-side before being stored. Correct answe
 
 3. Run `npm run dev`.
 
-The AI question and tutor endpoint also requires the server-side Vercel environment variables `AI_GATEWAY_MODEL` and `SKILLSWAP_QUIZ_SIGNING_SECRET`. On Vercel, AI Gateway requests use the deployment's OIDC token. Never put the signing secret or any service-role key in a `VITE_*` variable or browser code.
+The AI question and tutor endpoint also requires server-only `AI_GATEWAY_MODEL` and `SKILLSWAP_QUIZ_SIGNING_SECRET` variables. On Vercel, the function uses the `x-vercel-oidc-token` header. For local development, use `vercel env pull` for the linked project or provide an `AI_GATEWAY_API_KEY`. Never put the signing secret, AI Gateway key, OIDC token, or any service-role key in a `VITE_*` variable or browser code.
 
 ## Deployment
 
