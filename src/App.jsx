@@ -422,18 +422,25 @@ export default function App() {
     <header className="topbar">
       <button className="brand" onClick={() => navigate('home')} aria-label="SkillSwap home"><span className="brand-mark"><ArrowLeftRight size={16}/></span><span className="brand-word">skill<span className="brand-light">swap</span><sup>®</sup><small>by 2601040002</small></span></button>
       <nav className={menuOpen ? 'nav-links open' : 'nav-links'}>
-        {PUBLIC_NAV.map(item => <button key={item.id} className={page === item.id ? 'active' : ''} onClick={() => navigate(item.id)}>{item.label}</button>)}
-        {user && <span className="nav-separator"/>}
-        {user && MEMBER_NAV.map(item => { const Icon = item.icon; return <button key={item.id} className={'member-nav ' + (page === item.id ? 'active' : '')} onClick={() => guardPage(item.id)}><Icon size={14}/>{item.label}</button> })}
-        <button className="mobile-cta" onClick={() => { setAuthOpen(true); setMenuOpen(false) }}>{user ? 'Account' : 'Get started'} <ArrowUpRight size={15}/></button>
+        {PUBLIC_NAV.map(item => {
+          const Icon = item.icon
+          return <button key={item.id} className={page===item.id?'active':''} onClick={()=>navigate(item.id)}>
+            {Icon && <Icon size={14}/>} {item.label}
+          </button>
+        })}
+        <button className="mobile-cta" onClick={()=>{navigate('mentor')}}>Teach a skill <Plus size={15}/></button>
       </nav>
       <div className="header-actions">
-        {user ? <>
-          <button className="credits-pill" onClick={() => navigate('credits')}><Coins size={15}/><span>My credits</span><strong>{balance}</strong></button>
-          <div className="profile-wrap"><button className="profile-trigger" onClick={() => setProfileMenuOpen(!profileMenuOpen)}><span className="profile-avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt=""/> : initials(name)}</span><span className="profile-name">{name}</span><ChevronDown size={13}/></button>
-            {profileMenuOpen && <div className="profile-menu"><div className="profile-menu-user"><strong>{name}</strong><small>{user.email}</small></div><button onClick={() => navigate('credits')}><Wallet size={14}/> My credits</button><button onClick={signOut}><LogOut size={14}/> Sign out</button></div>}
-          </div>
-        </> : <button className="header-cta" onClick={() => setAuthOpen(true)}><span><strong>Get started</strong><small>No money. Just time &amp; credits.</small></span><ArrowUpRight size={16}/></button>}
+        <label className="demo-member-select"><span>DEMO MEMBER</span>
+          <select value={selectedDemoId} onChange={e=>{
+            setSelectedDemoId(e.target.value)
+            try { localStorage.setItem('skillswap-demo-member',e.target.value) } catch {}
+            showNotice('Switched demo member.')
+          }}>
+            {demoMembers.map(member=><option value={member.id} key={member.id}>{member.display_name}</option>)}
+          </select>
+        </label>
+        <button className="credits-pill" onClick={()=>navigate('credits')}><Coins size={15}/><span>My credits</span><strong>{balance}</strong></button>
       </div>
       <button className="menu-toggle" aria-label="Toggle navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
     </header>
@@ -443,13 +450,19 @@ export default function App() {
       {page === 'how' && <PublicPage type="how" onGetStarted={() => setAuthOpen(true)}/>}
       {page === 'about' && <PublicPage type="about" onGetStarted={() => setAuthOpen(true)}/>}
 
-      {page === 'marketplace' && user && <section className="workspace-page">
-        <div className="workspace-heading"><div><div className="eyebrow"><span/> LEARN SOMETHING NEW</div><h1>The <em>marketplace.</em></h1><p>Find a skill, meet a mentor, and trade time instead of money.</p></div><button className="button-primary" onClick={() => setCreateOpen(true)}><Plus size={16}/> Teach a skill <ArrowUpRight size={15}/></button></div>
-        <div className="filter-bar"><label className="search-box"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search skills or mentors…"/></label><label><SlidersHorizontal size={14}/><select value={category} onChange={e => setCategory(e.target.value)}><option>All</option>{CATEGORIES.map(x => <option key={x}>{x}</option>)}</select></label><label><select value={level} onChange={e => setLevel(e.target.value)}><option>All</option>{LEVELS.map(x => <option key={x}>{x}</option>)}</select></label><label><select value={sortBy} onChange={e => setSortBy(e.target.value)}><option value="rating">Top rated</option><option value="cost">Lowest credits</option></select></label></div>
+      {page === 'marketplace' && <section className="workspace-page">
+        <div className="workspace-heading"><div><div className="eyebrow"><span/> LEARN SOMETHING NEW</div><h1>The <em>marketplace.</em></h1><p>Browse any subject, explore student mentors and book a session. No sign-in required.</p></div><button className="button-primary" onClick={() => setCreateOpen(true)}><Plus size={16}/> Teach a skill <ArrowUpRight size={15}/></button></div>
+        <div className="filter-bar">
+          <label className="search-box"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search title, subject or mentor…"/></label>
+          <label><span className="filter-label">SUBJECT</span><select value={subject} onChange={e=>setSubject(e.target.value)}><option>All</option>{[...new Set(offers.map(x=>x.subject).filter(Boolean))].sort().map(x=><option key={x}>{x}</option>)}</select></label>
+          <label><span className="filter-label">CATEGORY</span><select value={category} onChange={e=>setCategory(e.target.value)}><option>All</option>{CATEGORIES.map(x=><option key={x}>{x}</option>)}</select></label>
+          <label><span className="filter-label">LEVEL</span><select value={level} onChange={e=>setLevel(e.target.value)}><option>All</option>{LEVELS.map(x=><option key={x}>{x}</option>)}</select></label>
+          <label><span className="filter-label">SORT BY</span><select value={sortBy} onChange={e=>setSortBy(e.target.value)}><option value="rating">Top rated</option><option value="cost">Lowest credits</option></select></label>
+        </div>
         {filteredOffers.length ? <div className="offer-grid">{filteredOffers.map(offer => <OfferCard key={offer.id} offer={offer} onBook={setBookingOffer}/>)}</div> : <div className="empty-state"><div className="empty-icon"><BookOpen size={22}/></div><h3>No skills found yet.</h3><p>Try another filter, or be the first to share what you know.</p><button className="button-primary" onClick={() => setCreateOpen(true)}>Create the first offer <ArrowUpRight size={15}/></button></div>}
       </section>}
 
-      {page === 'credits' && user && <section className="workspace-page">
+      {page === 'credits' && <section className="workspace-page">
         <div className="workspace-heading"><div><div className="eyebrow"><span/> YOUR TIME WALLET</div><h1>Time is your <em>currency.</em></h1><p>Earn credits by teaching, use them to learn, or answer a quick challenge.</p></div></div>
         <div className="wallet-layout">
           <div className="wallet-card"><div className="wallet-card-top"><span>AVAILABLE BALANCE</span><Wallet size={18}/></div><strong className="wallet-balance">{balance}<small>CR</small></strong><p>Credits are earned by sharing skills and completing learning challenges.</p><div className="wallet-foot"><span>NO CASH. JUST SKILLS.</span><span>01 / WALLET</span></div></div>
@@ -472,17 +485,17 @@ export default function App() {
         </div>
       </section>}
 
-      {page === 'sessions' && user && <section className="workspace-page">
+      {page === 'sessions' && <section className="workspace-page">
         <div className="workspace-heading"><div><div className="eyebrow"><span/> YOUR LEARNING CALENDAR</div><h1>My <em>sessions.</em></h1><p>Keep track of the skills you're learning and the people you're teaching.</p></div><button className="button-primary" onClick={() => navigate('marketplace')}>Find a session <ArrowUpRight size={15}/></button></div>
         {bookings.length ? <div className="session-list">{bookings.map(booking => {
-          const learner = booking.learner_id === user.id
-          const isMentor = booking.mentor_id === user.id
+          const learner = booking.learner_id === memberId
+          const isMentor = booking.mentor_id === memberId
           const start = new Date(booking.starts_at)
-          return <article className="session-row" key={booking.id}><div className="session-date"><strong>{start.toLocaleDateString('en-IN',{day:'2-digit'})}</strong><span>{start.toLocaleDateString('en-IN',{month:'short'})}</span></div><div className="session-main"><span className="section-kicker">{learner ? 'YOU ARE LEARNING' : 'YOU ARE TEACHING'}</span><h3>{booking.skill_offers?.title || 'Skill session'}</h3><p>{learner ? 'Mentor: ' + (booking.profiles?.display_name || 'Community mentor') : 'Learner: ' + booking.learner_id.slice(0,8)} · {formatDate(booking.starts_at)}</p><small>BOOKING ID · {booking.booking_code}</small></div><div className="session-side"><strong>{learner ? '−' : '+'}{booking.credits} CR</strong><span className={'status-pill ' + booking.status.toLowerCase()}>{booking.status}</span>{booking.status === 'Booked' && learner && <button className="session-action muted" disabled={busy} onClick={() => cancelBooking(booking.id)}>Cancel booking</button>}{booking.status === 'Booked' && isMentor && start <= new Date() && <button className="session-action" disabled={busy} onClick={() => completeBooking(booking.id)}>Mark complete</button>}{booking.status === 'Completed' && learner && !(booking.reviews?.length) && <button className="session-action" onClick={() => setRatingBooking(booking)}>Rate session</button>}{booking.status === 'Completed' && learner && !!booking.reviews?.length && <span className="rated-note">Rated ✓</span>}</div></article>
+          return <article className="session-row" key={booking.id}><div className="session-date"><strong>{start.toLocaleDateString('en-IN',{day:'2-digit'})}</strong><span>{start.toLocaleDateString('en-IN',{month:'short'})}</span></div><div className="session-main"><span className="section-kicker">{learner ? 'YOU ARE LEARNING' : 'YOU ARE TEACHING'}</span><h3>{booking.skill_offers?.title || 'Skill session'}</h3><p>{learner ? 'Mentor: ' + (booking.mentor?.display_name || 'Community mentor') : 'Learner: ' + (booking.learner?.display_name || 'Demo learner')} · {formatDate(booking.starts_at)}</p><small>BOOKING ID · {booking.booking_code}</small></div><div className="session-side"><strong>{learner ? '−' : '+'}{booking.credits} CR</strong><span className={'status-pill ' + booking.status.toLowerCase()}>{booking.status}</span>{booking.status === 'Booked' && learner && <button className="session-action muted" disabled={busy} onClick={() => cancelBooking(booking.id)}>Cancel booking</button>}{booking.status === 'Booked' && isMentor && start <= new Date() && <button className="session-action" disabled={busy} onClick={() => completeBooking(booking.id)}>Mark complete</button>}{booking.status === 'Completed' && learner && !(booking.reviews?.length) && <button className="session-action" onClick={() => setRatingBooking(booking)}>Rate session</button>}{booking.status === 'Completed' && learner && !!booking.reviews?.length && <span className="rated-note">Rated ✓</span>}</div></article>
         })}</div> : <div className="empty-state"><div className="empty-icon"><CalendarDays size={22}/></div><h3>Your calendar is clear.</h3><p>Book your first learning session from the marketplace.</p><button className="button-primary" onClick={() => navigate('marketplace')}>Explore skills <ArrowUpRight size={15}/></button></div>}
       </section>}
 
-      {page === 'history' && user && <section className="workspace-page">
+      {page === 'history' && <section className="workspace-page">
         <div className="workspace-heading"><div><div className="eyebrow"><span/> EVERY CREDIT HAS A STORY</div><h1>Credit <em>history.</em></h1><p>A transparent record of every credit earned, spent, and refunded.</p></div></div>
         <div className="history-card"><div className="history-head"><span>ACTIVITY</span><span>AMOUNT</span></div>{ledger.length ? ledger.map(entry => <div className="history-row" key={entry.id}><div className="history-symbol">{entry.amount > 0 ? <ArrowDown size={15}/> : <ArrowUpRight size={15}/>}</div><div className="history-description"><strong>{entry.description || entry.entry_type}</strong><small>{entry.entry_type} · {formatDate(entry.created_at)}</small></div><strong className={entry.amount > 0 ? 'amount-positive' : 'amount-negative'}>{entry.amount > 0 ? '+' : ''}{entry.amount} CR</strong></div>) : <div className="empty-inline">Your credit activity will appear here.</div>}</div>
       </section>}
