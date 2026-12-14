@@ -4,7 +4,7 @@ import {
   ArrowLeftRight, ArrowUpRight, ArrowRight, ArrowDown, Menu, X, Sparkles,
   BookOpen, Clock3, Wallet, CalendarDays, History, LogOut, Search,
   SlidersHorizontal, Star, Plus, CheckCircle2, AlertCircle, BrainCircuit,
-  Send, Coins, ChevronDown,
+  Send, Coins, ChevronDown, GraduationCap,
 } from 'lucide-react'
 import NeuralHero from './NeuralHero'
 import { supabase } from './lib/supabaseClient'
@@ -102,12 +102,18 @@ function AuthDialog({ onClose, onSuccess }) {
 function OfferCard({ offer, onBook }) {
   const mentor = offer.profiles?.display_name || 'Community mentor'
   const freeSlots = offer.available_slots || []
-  return <motion.article className="offer-card" initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .12 }} whileHover={{ y: -4 }}>
+  return <motion.article className="offer-card" initial={{opacity:0,y:14}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.14}} transition={{duration:.48}} whileHover={{y:-5}}>
     <div className="offer-top"><span className="offer-category">{offer.category}</span><span className="offer-level">{offer.level}</span></div>
-    <div className="offer-mentor-row"><span className="offer-avatar">{initials(mentor)}</span><span className="offer-mentor">{mentor}<small>COMMUNITY MENTOR</small></span><span className="offer-rating"><Star size={12} fill="currentColor"/> {Number(offer.average_rating || 0).toFixed(1)}</span></div>
-    <h3>{offer.title}</h3><p className="offer-description">{offer.description || 'A focused peer-learning session. Bring your curiosity and leave with something new.'}</p>
+    <span className="offer-subject">{offer.subject || offer.category}</span>
+    <div className="offer-mentor-row">
+      <span className="offer-avatar">{initials(mentor)}</span>
+      <span className="offer-mentor">{mentor}<small>PEER MENTOR</small></span>
+      <span className="offer-rating"><Star size={12} fill="currentColor"/> {Number(offer.average_rating||0).toFixed(1)} <small>({offer.rating_count||0})</small></span>
+    </div>
+    <h3>{offer.title}</h3>
+    <p className="offer-description">{offer.description || 'A focused peer-learning session. Bring your curiosity and leave with something new.'}</p>
     <div className="offer-meta"><span><Clock3 size={13}/> {offer.duration_minutes} min</span><span><Coins size={13}/> {offer.credit_cost} credits</span></div>
-    <div className="offer-bottom"><span className="slot-label">{freeSlots.length ? freeSlots.length + ' open ' + (freeSlots.length === 1 ? 'slot' : 'slots') : 'Fully booked'}</span><button className="offer-book" disabled={!freeSlots.length} onClick={() => onBook(offer)}>{freeSlots.length ? 'Book a slot' : 'Fully booked'} <ArrowUpRight size={14}/></button></div>
+    <div className="offer-bottom"><span className="slot-label">{freeSlots.length ? freeSlots.length+' open '+(freeSlots.length===1?'slot':'slots') : 'Fully Booked'}</span><button className="offer-book" disabled={!freeSlots.length} onClick={()=>onBook(offer)}>{freeSlots.length?'Book a slot':'Fully Booked'} <ArrowUpRight size={14}/></button></div>
   </motion.article>
 }
 
