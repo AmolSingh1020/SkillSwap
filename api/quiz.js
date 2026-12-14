@@ -12,15 +12,40 @@ async function getUser(accessToken) {
   return response.json()
 }
 
+async function isDemoMember(memberId) {
+  if (!memberId) return false
+  const url = SUPABASE_URL + '/rest/v1/profiles?id=eq.' + encodeURIComponent(memberId) + '&is_demo=eq.true&select=id'
+  const response = await fetch(url, { headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY } })
+  if (!response.ok) return false
+  const rows = await response.json()
+  return Array.isArray(rows) && rows.length === 1
+}
+
+async function rpc(name, body, accessToken = '') {
+  const response = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: 'Bearer ' + (accessToken || SUPABASE_KEY),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  })
+  const text = await response.text()
+  if (!response.ok) {
+    let message = 'The request could not be saved securely.'
+    try { message = JSON.parse(text)?.message || message } catch {}
+    throw new Error(message)
+  }
+  try { return JSON.parse(text) } catch { return text }
+}
+
 async function askModel(req, messages, responseFormat = null) {
   const gatewayToken = req.headers['x-vercel-oidc-token'] || process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN
   if (!gatewayToken) throw new Error('The AI service is not configured for this deployment yet.')
   const response = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
     method: 'POST',
-    headers: {
-      Authorization: 'Bearer ' + gatewayToken,
-      'Content-Type': 'application/json',
-    },
+    headers: { Authorization: 'Bearer ' + gatewayToken, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: MODEL,
       messages,
@@ -39,30 +64,22 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' })
   if (!SUPABASE_URL || !SUPABASE_KEY) return res.status(503).json({ error: 'Supabase is not configured.' })
 
-  const accessToken = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '')
-  if (!accessToken) return res.status(401).json({ error: 'Sign in to use the AI study tools.' })
-  const user = await getUser(accessToken)
-  if (!user?.id) return res.status(401).json({ error: 'Your session has expired. Please sign in again.' })
+  const accessToken = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '')
+  const user = accessToken ? await getUser(accessToken) : null
+  const requestedDemoId = String(req.body?.demoMemberId || '')
+  const demoMode = await isDemoMember(requestedDemoId)
+  const actorId = demoMode ? requestedDemoId : user?.id
+  if (!actorId) return res.status(401).json({ error: 'Choose a demo member to use the SkillSwap study tools.' })
 
   try {
     const action = req.body?.action
     if (action === 'ask') {
       const message = String(req.body?.message || '').trim().slice(0, 1200)
       if (!message) return res.status(400).json({ error: 'Enter a question first.' })
-      const quotaResponse = await fetch(SUPABASE_URL + '/rest/v1/rpc/consume_ai_chat_quota', {
-        method: 'POST',
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: 'Bearer ' + accessToken,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({}),
-      })
-      if (!quotaResponse.ok) {
-        const quotaText = await quotaResponse.text()
-        let quotaMessage = 'Daily AI tutor limit reached. Try again tomorrow.'
-        try { quotaMessage = JSON.parse(quotaText)?.message || quotaMessage } catch {}
-        return res.status(429).json({ error: quotaMessage })
+      if (demoMode) {
+        await rpc('consume_demo_ai_chat_quota', { p_member_id: actorId })
+      } else {
+        await rpc('consume_ai_chat_quota', {}, accessToken)
       }
       const answer = await askModel(req, [
         { role: 'system', content: 'You are SkillSwap Study Buddy, a concise, encouraging tutor for college students. Explain concepts clearly with short examples. Ask a follow-up only when necessary. Never claim a student earned credits from a chat. Keep answers useful and under 220 words.' },
@@ -93,35 +110,23 @@ export default async function handler(req, res) {
     }
 
     const nonce = randomUUID()
-    const signature = createHmac('sha256', secret).update(user.id + '|' + nonce + '|' + correctAnswer).digest('hex')
-    const storeResponse = await fetch(SUPABASE_URL + '/rest/v1/rpc/create_quiz_attempt', {
-      method: 'POST',
-      headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: 'Bearer ' + accessToken,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        p_nonce: nonce,
-        p_topic: topic,
-        p_question: question,
-        p_options: options,
-        p_correct_answer: correctAnswer,
-        p_explanation: explanation,
-        p_signature: signature,
-      }),
-    })
-    const storeText = await storeResponse.text()
-    if (!storeResponse.ok) {
-      let message = 'Could not save the question securely.'
-      try { message = JSON.parse(storeText)?.message || message } catch {}
-      throw new Error(message)
+    const signature = createHmac('sha256', secret).update(actorId + '|' + nonce + '|' + correctAnswer).digest('hex')
+    const payload = {
+      p_nonce: nonce,
+      p_topic: topic,
+      p_question: question,
+      p_options: options,
+      p_correct_answer: correctAnswer,
+      p_explanation: explanation,
+      p_signature: signature,
     }
-    let attemptId = storeText
-    try { attemptId = JSON.parse(storeText) } catch {}
-    if (Array.isArray(attemptId)) attemptId = attemptId[0]
+    const attemptId = demoMode
+      ? await rpc('create_demo_quiz_attempt', { p_member_id: actorId, ...payload })
+      : await rpc('create_quiz_attempt', payload, accessToken)
     return res.status(200).json({ attemptId, topic, question, options, explanation })
   } catch (error) {
-    return res.status(500).json({ error: error?.message || 'The AI service is temporarily unavailable.' })
+    const message = error?.message || 'The AI service is temporarily unavailable.'
+    const status = /daily|limit reached/i.test(message) ? 429 : 500
+    return res.status(status).json({ error: message })
   }
 }
