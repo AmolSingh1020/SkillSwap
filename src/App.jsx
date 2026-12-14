@@ -245,11 +245,17 @@ export default function App() {
   const [aiPrompt, setAiPrompt] = useState('')
   const [aiReply, setAiReply] = useState('')
   const [aiBusy, setAiBusy] = useState(false)
+  const [clockNow, setClockNow] = useState(Date.now())
 
   const user = session?.user || null
   const memberId = selectedDemoId || user?.id || ''
   const selectedMember = demoMembers.find(member => member.id === memberId) || profile
   const name = selectedMember?.display_name || profile?.display_name || user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Demo Member'
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNow(Date.now()), 30000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     let alive = true
@@ -613,7 +619,14 @@ export default function App() {
           const learner = booking.learner_id === memberId
           const isMentor = booking.mentor_id === memberId
           const start = new Date(booking.starts_at)
-          return <article className="session-row" key={booking.id}><div className="session-date"><strong>{start.toLocaleDateString('en-IN',{day:'2-digit'})}</strong><span>{start.toLocaleDateString('en-IN',{month:'short'})}</span></div><div className="session-main"><span className="section-kicker">{learner ? 'YOU ARE LEARNING' : 'YOU ARE TEACHING'}</span><h3>{booking.skill_offers?.title || 'Skill session'}</h3><p>{learner ? 'Mentor: ' + (booking.mentor?.display_name || 'Community mentor') : 'Learner: ' + (booking.learner?.display_name || 'Demo learner')} · {formatDate(booking.starts_at)}</p><small>BOOKING ID · {booking.booking_code}</small></div><div className="session-side"><strong>{learner ? '−' : '+'}{booking.credits} CR</strong><span className={'status-pill ' + booking.status.toLowerCase()}>{booking.status}</span>{booking.status === 'Booked' && learner && <button className="session-action muted" disabled={busy} onClick={() => cancelBooking(booking.id)}>Cancel booking</button>}{booking.status === 'Booked' && isMentor && start <= new Date() && <button className="session-action" disabled={busy} onClick={() => completeBooking(booking.id)}>Mark complete</button>}{booking.status === 'Completed' && learner && !(booking.reviews?.length) && <button className="session-action" onClick={() => setRatingBooking(booking)}>Rate session</button>}{booking.status === 'Completed' && learner && !!booking.reviews?.length && <span className="rated-note">Rated ✓</span>}</div></article>
+          const cancelUnlockAt = new Date(new Date(booking.created_at).getTime() + 2 * 60 * 60 * 1000)
+          const cancelWaitMs = cancelUnlockAt.getTime() - clockNow
+          const cancelLocked = cancelWaitMs > 0
+          const cancelWaitMinutes = Math.ceil(Math.max(0,cancelWaitMs) / 60000)
+          const cancelWaitLabel = cancelWaitMinutes >= 60
+            ? Math.floor(cancelWaitMinutes / 60) + 'h ' + (cancelWaitMinutes % 60) + 'm'
+            : cancelWaitMinutes + 'm'
+          return <article className="session-row" key={booking.id}><div className="session-date"><strong>{start.toLocaleDateString('en-IN',{day:'2-digit'})}</strong><span>{start.toLocaleDateString('en-IN',{month:'short'})}</span></div><div className="session-main"><span className="section-kicker">{learner ? 'YOU ARE LEARNING' : 'YOU ARE TEACHING'}</span><h3>{booking.skill_offers?.title || 'Skill session'}</h3><p>{learner ? 'Mentor: ' + (booking.mentor?.display_name || 'Community mentor') : 'Learner: ' + (booking.learner?.display_name || 'Demo learner')} · {formatDate(booking.starts_at)}</p><small>BOOKING ID · {booking.booking_code}</small></div><div className="session-side"><strong>{learner ? '−' : '+'}{booking.credits} CR</strong><span className={'status-pill ' + booking.status.toLowerCase()}>{booking.status}</span>{booking.status === 'Booked' && learner && <><button className="session-action muted" disabled={busy || cancelLocked} title={cancelLocked ? 'Cancellation opens 2 hours after this booking was created.' : 'Cancel this booking'} onClick={() => cancelBooking(booking.id)}>{cancelLocked ? 'Available in ' + cancelWaitLabel : 'Cancel booking'}</button>{cancelLocked && <small className="cancel-cooldown-note">2-hour post-booking cooldown</small>}</>}{booking.status === 'Booked' && isMentor && start <= new Date() && <button className="session-action" disabled={busy} onClick={() => completeBooking(booking.id)}>Mark complete</button>}{booking.status === 'Completed' && learner && !(booking.reviews?.length) && <button className="session-action" onClick={() => setRatingBooking(booking)}>Rate session</button>}{booking.status === 'Completed' && learner && !!booking.reviews?.length && <span className="rated-note">Rated ✓</span>}</div></article>
         })}</div> : <div className="empty-state"><div className="empty-icon"><CalendarDays size={22}/></div><h3>Your calendar is clear.</h3><p>Book your first learning session from the marketplace.</p><button className="button-primary" onClick={() => navigate('marketplace')}>Explore skills <ArrowUpRight size={15}/></button></div>}
       </section>}
 
