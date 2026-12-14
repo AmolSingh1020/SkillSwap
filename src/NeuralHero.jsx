@@ -22,16 +22,17 @@ export default function NeuralHero() {
         <div className="skill-orbit skill-orbit--creative"><i /></div>
 
         <div className="skill-orbit-label skill-orbit-label--code">
-          <span>01 / BUILD</span><strong>React · Python · JS</strong>
+          <span>01 / CODE & BUILD</span><strong>React · Python · JavaScript</strong>
         </div>
         <div className="skill-orbit-label skill-orbit-label--language">
-          <span>02 / COMMUNICATE</span><strong>English · Languages</strong>
+          <span>02 / LANGUAGE EXCHANGE</span><strong>English · Hindi · Spanish</strong>
         </div>
         <div className="skill-orbit-label skill-orbit-label--creative">
-          <span>03 / CREATE</span><strong>Music · Design · Ideas</strong>
+          <span>03 / MUSIC & CREATE</span><strong>♪ Music · Design · Ideas</strong>
         </div>
         <div className="skill-orbit-note skill-orbit-note--one">const knowledge = shared;</div>
         <div className="skill-orbit-note skill-orbit-note--two">♪ ♫ ♩ &nbsp; keep creating</div>
+        <div className="skill-orbit-note skill-orbit-note--three">Teach what you know. Learn what you love.</div>
         <div className="skill-orbit-categories">
           <span>DESIGN</span><b>·</b><span>DEVELOPMENT</span><b>·</b><span>LANGUAGES</span><b>·</b><span>CREATIVE</span><b>·</b><span>BUSINESS</span><b>·</b><span>MUSIC</span><b>·</b><span>ACADEMICS</span>
         </div>
