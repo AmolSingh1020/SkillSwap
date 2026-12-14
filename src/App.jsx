@@ -201,6 +201,7 @@ export default function App() {
   const [ledger, setLedger] = useState([])
   const [offers, setOffers] = useState([])
   const [bookings, setBookings] = useState([])
+  const [leaderboard, setLeaderboard] = useState([])
   const [page, setPage] = useState('home')
   const [menuOpen, setMenuOpen] = useState(false)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
@@ -259,6 +260,7 @@ export default function App() {
   }, [memberId])
 
   useEffect(() => { loadOffers() }, [])
+  useEffect(() => { if (page === 'mentor') loadLeaderboard() }, [page])
 
   const filteredOffers = useMemo(() => offers.filter(offer => {
     const query = search.trim().toLowerCase()
@@ -295,6 +297,12 @@ export default function App() {
       if (!slotError) slotRows = slots || []
     }
     setOffers((data || []).map(offer => ({...offer,available_slots:slotRows.filter(slot=>slot.offer_id===offer.id)})))
+  }
+
+  async function loadLeaderboard() {
+    const {data,error}=await supabase.rpc('demo_mentor_leaderboard')
+    if (error) { showNotice(error.message,'error'); return }
+    setLeaderboard(data||[])
   }
 
   async function loadBookings(targetId = memberId) {
@@ -541,6 +549,17 @@ export default function App() {
             </div> : <div className="empty-inline">No one has booked your offers yet. Add open slots and share your skills from the Marketplace.</div>}
           </div>
         </div>
+          <div className="mentor-desk-panel mentor-leaderboard-panel">
+            <div className="mentor-desk-title"><div><span className="section-kicker">COMMUNITY SCOREBOARD</span><h2>Mentors who <em>show up.</em></h2></div><span className="count-chip">TOP 10</span></div>
+            <div className="mentor-leaderboard-list">
+              {leaderboard.map((mentor,index)=><div className="mentor-leaderboard-row" key={mentor.mentor_id}>
+                <span className="mentor-rank">{String(index+1).padStart(2,'0')}</span>
+                <span className="mentor-leaderboard-name">{mentor.mentor_name}<small>{mentor.completed_sessions} completed {mentor.completed_sessions===1?'session':'sessions'}</small></span>
+                <strong>{mentor.credits_earned} <small>CR</small></strong>
+              </div>)}
+            </div>
+            <p className="leaderboard-note">Ranked by completed sessions, then credits earned. Credits count only after a session is completed.</p>
+          </div>
       </section>}
 
       {page === 'credits' && <section className="workspace-page">
