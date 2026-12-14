@@ -63,7 +63,7 @@ function addBrainSurface(THREE, parent) {
     new THREE.MeshStandardMaterial({ color: 0xf1f4f2, metalness: 0.44, roughness: 0.32, transparent: true, opacity: 0.34 }),
   ]
   for (let side = 0; side < 2; side += 1) {
-    const uBase = side === 0 ? 0.1 : Math.PI + 0.1
+    const uBase = side === 0 ? 0.1 : Math.PI - 0.1
     for (let line = 0; line < 26; line += 1) {
       const seed = line * 1.713 + side * 0.91
       const vBase = -0.87 + (line / 25) * 1.74
@@ -72,9 +72,9 @@ function addBrainSurface(THREE, parent) {
       const points = []
       for (let step = 0; step <= 52; step += 1) {
         const t = step / 52
-        const u = uStart + uLength * t
+        const u = uStart + (side === 0 ? 1 : -1) * (uLength * t
           + 0.055 * Math.sin(t * 8.5 + seed)
-          + 0.018 * Math.sin(t * 21 + seed * 1.7)
+          + 0.018 * Math.sin(t * 21 + seed * 1.7))
         const v = vBase
           + 0.105 * Math.sin(t * 6.4 + seed * 0.8)
           + 0.035 * Math.sin(t * 17 + seed * 1.9)
