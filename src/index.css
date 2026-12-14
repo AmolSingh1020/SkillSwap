@@ -442,3 +442,21 @@
 @media(max-width:850px){.skill-orbit{width:112%}.skill-orbit--code{width:98%}.skill-orbit--creative{width:88%}.skill-orbit-label--code{left:4%;top:17%}.skill-orbit-label--language{right:2%;top:59%}.skill-orbit-label--creative{left:6%;bottom:18%}.skill-orbit-categories{bottom:62px;gap:7px;font-size:5px;letter-spacing:.75px}}
 @media(max-width:640px){.skill-orbit-system{inset:0 -2%}.skill-orbit{top:45%;width:116%;height:44%}.skill-orbit--language{width:130%;height:55%}.skill-orbit--creative{width:100%;height:62%}.skill-orbit-label{min-width:0;padding:6px 8px;gap:3px}.skill-orbit-label span{font-size:6px}.skill-orbit-label strong{font-size:7px}.skill-orbit-label--code{left:4%;top:15%}.skill-orbit-label--language{right:2%;top:57%}.skill-orbit-label--creative{left:5%;bottom:17%}.skill-orbit-note{font-size:6px}.skill-orbit-note--one{right:6%;top:19%}.skill-orbit-note--two{right:8%;bottom:19%;font-size:8px}.skill-orbit-categories{bottom:57px;max-width:92%;gap:6px;padding:7px 8px;font-size:4.7px;letter-spacing:.45px;white-space:normal;flex-wrap:wrap;line-height:1.6}}
 @media(prefers-reduced-motion:reduce){.skill-orbit,.skill-orbit-label{animation:none!important}}
+
+
+/* Assessment support controls */
+.mentor-desk-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.reset-demo-button,.export-ledger-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:48px;padding:0 14px;border:1px solid #d8ded8;background:#f8faf7;
+  color:#566258;font:700 10px Manrope;border-radius:3px;transition:background .2s,border-color .2s,transform .2s;
+}
+.reset-demo-button:hover,.export-ledger-button:hover{background:#edf2ed;border-color:#bdc8be;transform:translateY(-1px)}
+.reset-demo-button:disabled,.export-ledger-button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.history-reference{display:block!important;margin-top:4px;color:#6d7c70!important;font:8px 'DM Mono'!important;letter-spacing:.25px}
+.history-row{min-height:72px}
+@media(max-width:720px){
+  .mentor-desk-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .mentor-desk-actions button{width:100%;padding-inline:10px}
+  .export-ledger-button{width:100%}
+}
