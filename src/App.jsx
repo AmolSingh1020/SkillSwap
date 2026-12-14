@@ -21,7 +21,7 @@ const LEVELS = ['Beginner', 'Intermediate', 'Advanced']
 const initials = (name = 'SkillSwap Member') => name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase()).join('') || 'SS'
 const formatDate = value => new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 const errorMessage = error => error?.message || 'Something went wrong. Please try again.'
-const userCanSignIn = message => message.toLowerCase().includes('welcome') || message.toLowerCase().includes('credits')
+const isConfirmationPending = message => /confirm your email|confirmation link/i.test(message)
 
 function AuthDialog({ onClose, onSuccess }) {
   const [mode, setMode] = useState('signup')
@@ -88,7 +88,7 @@ function AuthDialog({ onClose, onSuccess }) {
         <label>Password<input type="password" value={password} onChange={event => setPassword(event.target.value)} placeholder="At least 8 characters" required minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}/></label>
         {error && <div className="form-alert error"><AlertCircle size={15}/>{error}</div>}
         {message && <div className="form-alert success"><CheckCircle2 size={15}/>{message}</div>}
-        {mode === 'signup' && message && !userCanSignIn(message) && <button type="button" className="auth-resend" disabled={busy} onClick={resendConfirmation}>Resend confirmation email <ArrowUpRight size={14}/></button>}
+        {mode === 'signup' && message && isConfirmationPending(message) && <button type="button" className="auth-resend" disabled={busy} onClick={resendConfirmation}>Resend confirmation email <ArrowUpRight size={14}/></button>}
         <button className="button-primary auth-submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signup' ? 'Create my account' : 'Sign in'} <ArrowUpRight size={16}/></button>
       </form>
       <div className="auth-footnote"><span className="lock-icon">⌑</span> Your account and credits are private to you.</div>
