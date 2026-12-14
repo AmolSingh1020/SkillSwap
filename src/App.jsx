@@ -168,11 +168,33 @@ function CreateOfferDialog({ onClose, onCreate, busy }) {
   </div>
 }
 function BookingDialog({ offer, onClose, onBook, busy }) {
-  const [slotId, setSlotId] = useState(offer.available_slots?.[0]?.id || '')
+  const availableSlots = offer.available_slots || []
+  const [slotId, setSlotId] = useState(availableSlots[0]?.id || '')
   return <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
-    <motion.div className="content-dialog compact-dialog" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
+    <motion.div className="content-dialog compact-dialog booking-dialog" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
       <button className="modal-close" onClick={onClose}><X size={18}/></button><div className="eyebrow"><span/> RESERVE YOUR LEARNING HOUR</div><h2>{offer.title}</h2><p className="dialog-copy">{offer.credit_cost} credits · {offer.duration_minutes} minutes</p>
-      <label className="slot-select-label">Choose a time<select value={slotId} onChange={e => setSlotId(e.target.value)}>{offer.available_slots.map(slot => <option value={slot.id} key={slot.id}>{formatDate(slot.starts_at)}</option>)}</select></label>
+      <div className="booking-slot-picker">
+        <div className="booking-slot-picker-head"><span>AVAILABLE TIMES</span><small>{availableSlots.length} open {availableSlots.length === 1 ? 'slot' : 'slots'}</small></div>
+        <div className="booking-slot-grid" role="group" aria-label="Choose an available session time">
+          {availableSlots.map(slot => {
+            const date = new Date(slot.starts_at)
+            const dateLabel = date.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
+            const timeLabel = date.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
+            const selected = slotId === slot.id
+            return <button
+              type="button"
+              key={slot.id}
+              className={'booking-slot-option' + (selected ? ' selected' : '')}
+              aria-pressed={selected}
+              onClick={() => setSlotId(slot.id)}
+            >
+              <span>{dateLabel}</span>
+              <strong>{timeLabel}</strong>
+            </button>
+          })}
+        </div>
+        {!availableSlots.length && <div className="booking-slots-empty">No open times remain. Choose another mentor.</div>}
+      </div>
       <p className="booking-note"><Coins size={15}/> Credits are deducted when you book. The mentor earns them after the session is completed.</p>
       <button className="button-primary auth-submit" disabled={!slotId || busy} onClick={() => onBook(slotId)}>{busy ? 'Booking…' : 'Confirm booking'} <ArrowUpRight size={16}/></button>
     </motion.div>
